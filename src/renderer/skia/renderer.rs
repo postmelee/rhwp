@@ -3898,21 +3898,24 @@ mod tests {
             [latin.clone(), hangul.clone(), overlapping.clone()],
             [hangul, latin, overlapping],
         ] {
-            let renderer = SkiaLayerRenderer::new().with_font_paths(&paths);
-            let (_, chain) = text_typeface_candidates(
-                &renderer.font_mgr,
-                &renderer.system_families,
-                &renderer.custom_typefaces,
-                &renderer.bundled_typefaces,
-                "RHWP Supplied Style Contract",
-                FontStyle::normal(),
-            );
-            for (character, expected) in [('A', "Latin"), ('총', "Hangul")] {
-                let candidate = select_typeface_for_character(&chain, character)
-                    .expect("두 공급 경로의 문자가 모두 남는다");
-                assert_eq!(candidate.source, "custom");
-                let name = candidate.typeface.post_script_name().unwrap();
-                assert!(name.ends_with(expected), "{character} selected {name}");
+            for supplied in [&paths[..], &paths[..2]] {
+                let renderer = SkiaLayerRenderer::new().with_font_paths(supplied);
+                let bundled = TypefaceCatalog::load(&renderer.font_mgr, &paths[2..]);
+                let (_, chain) = text_typeface_candidates(
+                    &renderer.font_mgr,
+                    &renderer.system_families,
+                    &renderer.custom_typefaces,
+                    &bundled,
+                    "RHWP Supplied Style Contract",
+                    FontStyle::normal(),
+                );
+                for (character, expected) in [('A', "Latin"), ('총', "Hangul")] {
+                    let candidate = select_typeface_for_character(&chain, character)
+                        .expect("두 공급 경로의 문자가 모두 남는다");
+                    assert_eq!(candidate.source, "custom");
+                    let name = candidate.typeface.post_script_name().unwrap();
+                    assert!(name.ends_with(expected), "{character} selected {name}");
+                }
             }
         }
     }

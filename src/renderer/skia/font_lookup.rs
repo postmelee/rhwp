@@ -119,7 +119,6 @@ pub(super) struct TypefaceCandidate {
     pub(super) source: &'static str,
     pub(super) declared: bool,
     family_order: usize,
-    coverage_only: bool,
 }
 
 impl TypefaceCandidate {
@@ -130,7 +129,6 @@ impl TypefaceCandidate {
             source,
             declared: true,
             family_order: 0,
-            coverage_only: false,
         }
     }
 }
@@ -380,6 +378,7 @@ fn typeface_candidates_for_families_for_source(
     source_ttf: bool,
 ) -> Vec<TypefaceCandidate> {
     let mut chain = Vec::new();
+    let mut companions = Vec::new();
     let mut seen = HashSet::new();
     let mut push =
         |typeface: Typeface, source: &'static str, family_order: usize, coverage_only: bool| {
@@ -388,14 +387,18 @@ fn typeface_candidates_for_families_for_source(
             }
             let key = typeface.unique_id();
             if seen.insert(key) {
-                chain.push(TypefaceCandidate {
+                let candidates = if coverage_only {
+                    &mut companions
+                } else {
+                    &mut chain
+                };
+                candidates.push(TypefaceCandidate {
                     typeface,
                     source,
                     declared: families
                         .get(family_order)
                         .is_some_and(|family| postscript_requests.contains(family)),
                     family_order,
-                    coverage_only,
                 });
             }
         };
@@ -451,7 +454,6 @@ fn typeface_candidates_for_families_for_source(
     chain.sort_by_key(|candidate| {
         (
             candidate.family_order,
-            candidate.coverage_only,
             super::font_catalog::supplied_style_rank(
                 style,
                 custom_typefaces
@@ -465,6 +467,20 @@ fn typeface_candidates_for_families_for_source(
                 .unwrap_or_else(|| typeface_program_order(&candidate.typeface)),
         )
     });
+    // Preserve the ordinary style/program ranking. A later supplied path
+    // extends its own family after the owner's faces and before lower sources.
+    for companion in companions {
+        let position = chain
+            .iter()
+            .rposition(|owner| {
+                owner.family_order == companion.family_order && owner.source == companion.source
+            })
+            .map_or_else(
+                || chain.partition_point(|face| face.family_order <= companion.family_order),
+                |last_owner| last_owner + 1,
+            );
+        chain.insert(position, companion);
+    }
     chain
 }
 
@@ -509,7 +525,6 @@ pub(super) fn resolve_typeface_for_character<'a>(
         source: "system",
         declared: false,
         family_order: usize::MAX,
-        coverage_only: false,
     };
     // Reuse the same missing/LastResort/empty-symbol checks as the named ladder.
     select_typeface_for_character(std::slice::from_ref(&candidate), character)
