@@ -12,6 +12,24 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = [("Regular", 400, 3874872193), ("Bold", 700, 3874872201)]
 
 
+def split_regular_for_coverage(output_dir):
+    source = output_dir / "RHWPSuppliedStyle-Regular.ttf"
+    for label, text in [("Latin", "AW"), ("Hangul", "총투자")]:
+        font = TTFont(source, recalcTimestamp=False)
+        options = subset.Options()
+        options.name_IDs = ["*"]
+        options.name_languages = ["*"]
+        options.name_legacy = True
+        options.recalc_timestamp = False
+        selected = subset.Subsetter(options=options)
+        selected.populate(text=text)
+        selected.subset(font)
+        for name in font["name"].names:
+            if name.nameID in (3, 6):
+                name.string = (name.toUnicode() + "-" + label).encode(name.getEncoding())
+        font.save(output_dir / f"RHWPSuppliedStyle-Regular-{label}.ttf")
+
+
 def generate(output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     for label, weight, modified in CASES:
@@ -43,6 +61,7 @@ def generate(output_dir):
         target = output_dir / f"RHWPSuppliedStyle-{label}.ttf"
         font.save(target)
         print(target.name, hashlib.sha256(target.read_bytes()).hexdigest())
+    split_regular_for_coverage(output_dir)
 
 
 if __name__ == "__main__":

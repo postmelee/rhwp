@@ -3884,6 +3884,40 @@ mod tests {
     }
 
     #[test]
+    fn separate_paths_supply_complementary_glyphs_for_the_same_style() {
+        use crate::renderer::skia::font_lookup::{
+            select_typeface_for_character, text_typeface_candidates,
+        };
+
+        let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/native_font_styles");
+        let latin = fixtures.join("RHWPSuppliedStyle-Regular-Latin.ttf");
+        let hangul = fixtures.join("RHWPSuppliedStyle-Regular-Hangul.ttf");
+        let overlapping = fixtures.join("RHWPSuppliedStyle-Regular.ttf");
+        for paths in [
+            [latin.clone(), hangul.clone(), overlapping.clone()],
+            [hangul, latin, overlapping],
+        ] {
+            let renderer = SkiaLayerRenderer::new().with_font_paths(&paths);
+            let (_, chain) = text_typeface_candidates(
+                &renderer.font_mgr,
+                &renderer.system_families,
+                &renderer.custom_typefaces,
+                &renderer.bundled_typefaces,
+                "RHWP Supplied Style Contract",
+                FontStyle::normal(),
+            );
+            for (character, expected) in [('A', "Latin"), ('총', "Hangul")] {
+                let candidate = select_typeface_for_character(&chain, character)
+                    .expect("두 공급 경로의 문자가 모두 남는다");
+                assert_eq!(candidate.source, "custom");
+                let name = candidate.typeface.post_script_name().unwrap();
+                assert!(name.ends_with(expected), "{character} selected {name}");
+            }
+        }
+    }
+
+    #[test]
     fn renders_valid_images_and_invalid_image_placeholders() {
         let tree = PageLayerTree::new(
             20.0,
