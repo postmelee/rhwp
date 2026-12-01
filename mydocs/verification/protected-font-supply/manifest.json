@@ -13761,6 +13761,26 @@
           "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
         }
       ]
+    },
+    "535eb8cf81b2ee93": {
+      "files": [
+        {
+          "filename": "batang.ttc",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "filename": "NGULIM.TTF",
+          "sha256": "871b6190046c01ccabf52c80e393af623176c1a30a86a8a297f6f1acfbdd9b43"
+        },
+        {
+          "filename": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "filename": "HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        }
+      ]
     }
   },
   "documents": [
@@ -13847,7 +13867,7 @@
       },
       "backends": {
         "native": {
-          "font_set": "94cf52effd4f949b",
+          "font_set": "535eb8cf81b2ee93",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -13859,8 +13879,8 @@
             }
           },
           "font_environment": {
-            "path": "mydocs/verification/protected-font-supply/environments/yeongwol-native.json",
-            "sha256": "a3a6458dc372877daa22941d7d45ec46c249e1c0cff1465631170b08059abab9"
+            "path": "mydocs/verification/protected-font-supply/environments/yeongwol-hancom-print-fonts.json",
+            "sha256": "79ddb2385c2a3f96941df3c5f5cdefe51714541a24c11f76939277665469c060"
           },
           "accepted_condition_evidence": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14000,8 +14020,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "yeongwol",
               "backend": "native"
@@ -14009,7 +14029,7 @@
           }
         },
         "wasm": {
-          "font_set": "35b43de1f244e444",
+          "font_set": "535eb8cf81b2ee93",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14021,8 +14041,8 @@
             }
           },
           "font_environment": {
-            "path": "mydocs/verification/protected-font-supply/environments/yeongwol-wasm.json",
-            "sha256": "fa15a5cc106788922437324b4f501e124fc3043eec8756f1e1ba8faaed890a9d"
+            "path": "mydocs/verification/protected-font-supply/environments/yeongwol-hancom-print-fonts.json",
+            "sha256": "79ddb2385c2a3f96941df3c5f5cdefe51714541a24c11f76939277665469c060"
           },
           "accepted_condition_evidence": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14158,8 +14178,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "yeongwol",
               "backend": "wasm"
@@ -14696,6 +14716,30 @@
           "79a5742b865cf06891d4ae43e42cac0e5169c7b7b06b5b3c24ef8e0966d27b62",
           "4487a06c1b8de98deb0cab2c04a876cbc8f31b7e397dc1f2b2021c0746321d7c",
           "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        ],
+        "ENGRP.otf": [
+          "472830cfd4f5edc2d9dc9d0a8e3078839977c4bb0e317b198549ce278075bd26",
+          "ce6429431944d194ef4b25d4e73b8709bad4a000ec90af542d32735bdb41cd21"
+        ],
+        "ENSS.otf": [
+          "dbdf067e6e1d40bb8baeae72ca06289a4b8be15ded97f831262f28e8901ee54f",
+          "e0008b9cd757fae925c77354f611fc6033e1c480ff7c011dba4ab0d9177d0283"
+        ],
+        "HCENGRP.otf": [
+          "a953806c6ec22f68e9c636efe875b4d83e9306ac29391f0f105214a00e5a57d6",
+          "9742c4530a433667c787d4d60e5a6650d0a668d3d12c146f6e35d7fc578f7d91"
+        ],
+        "HCSPGRP.otf": [
+          "9332b9367ca26fd755c4a8c49097768b3caffb9336de499e0fb44056426aa68c",
+          "4e4ba56d50eee543a55f315fbb4aea3eec802e05fe01c89a789ae28de5f81eb0"
+        ],
+        "TAENMREN.otf": [
+          "aef1b4e32ba55e42764385e1042b0bc5fbb51998571a380ce7b5e63a0a82c4b2",
+          "897d8086f5798ce06d871b4febc13f0de6f4dcfa5a2a977b0524eef35c56814f"
+        ],
+        "TESSMEN.otf": [
+          "7c073a836d6837771668cc5be0f1816f502e54d5397f8e05e7b2f0281647219a",
+          "09e68da5eda6b8c61f98a5487ac6fe3b2057d4fb3ce8595751d5658409fc3da0"
         ]
       },
       "backends": {
@@ -14787,8 +14831,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "sample16-hwpx",
               "backend": "native"
@@ -14881,8 +14925,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "sample16-hwpx",
               "backend": "wasm"
@@ -14934,6 +14978,30 @@
           "79a5742b865cf06891d4ae43e42cac0e5169c7b7b06b5b3c24ef8e0966d27b62",
           "4487a06c1b8de98deb0cab2c04a876cbc8f31b7e397dc1f2b2021c0746321d7c",
           "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        ],
+        "ENGRP.otf": [
+          "472830cfd4f5edc2d9dc9d0a8e3078839977c4bb0e317b198549ce278075bd26",
+          "ce6429431944d194ef4b25d4e73b8709bad4a000ec90af542d32735bdb41cd21"
+        ],
+        "ENSS.otf": [
+          "dbdf067e6e1d40bb8baeae72ca06289a4b8be15ded97f831262f28e8901ee54f",
+          "e0008b9cd757fae925c77354f611fc6033e1c480ff7c011dba4ab0d9177d0283"
+        ],
+        "HCENGRP.otf": [
+          "a953806c6ec22f68e9c636efe875b4d83e9306ac29391f0f105214a00e5a57d6",
+          "9742c4530a433667c787d4d60e5a6650d0a668d3d12c146f6e35d7fc578f7d91"
+        ],
+        "HCSPGRP.otf": [
+          "9332b9367ca26fd755c4a8c49097768b3caffb9336de499e0fb44056426aa68c",
+          "4e4ba56d50eee543a55f315fbb4aea3eec802e05fe01c89a789ae28de5f81eb0"
+        ],
+        "TAENMREN.otf": [
+          "aef1b4e32ba55e42764385e1042b0bc5fbb51998571a380ce7b5e63a0a82c4b2",
+          "897d8086f5798ce06d871b4febc13f0de6f4dcfa5a2a977b0524eef35c56814f"
+        ],
+        "TESSMEN.otf": [
+          "7c073a836d6837771668cc5be0f1816f502e54d5397f8e05e7b2f0281647219a",
+          "09e68da5eda6b8c61f98a5487ac6fe3b2057d4fb3ce8595751d5658409fc3da0"
         ]
       },
       "backends": {
@@ -15025,8 +15093,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "sample16-hwp2022",
               "backend": "native"
@@ -15119,8 +15187,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "sample16-hwp2022",
               "backend": "wasm"
@@ -16126,6 +16194,30 @@
           "79a5742b865cf06891d4ae43e42cac0e5169c7b7b06b5b3c24ef8e0966d27b62",
           "4487a06c1b8de98deb0cab2c04a876cbc8f31b7e397dc1f2b2021c0746321d7c",
           "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        ],
+        "ENGRP.otf": [
+          "472830cfd4f5edc2d9dc9d0a8e3078839977c4bb0e317b198549ce278075bd26",
+          "ce6429431944d194ef4b25d4e73b8709bad4a000ec90af542d32735bdb41cd21"
+        ],
+        "ENSS.otf": [
+          "dbdf067e6e1d40bb8baeae72ca06289a4b8be15ded97f831262f28e8901ee54f",
+          "e0008b9cd757fae925c77354f611fc6033e1c480ff7c011dba4ab0d9177d0283"
+        ],
+        "HCENGRP.otf": [
+          "a953806c6ec22f68e9c636efe875b4d83e9306ac29391f0f105214a00e5a57d6",
+          "9742c4530a433667c787d4d60e5a6650d0a668d3d12c146f6e35d7fc578f7d91"
+        ],
+        "HCSPGRP.otf": [
+          "9332b9367ca26fd755c4a8c49097768b3caffb9336de499e0fb44056426aa68c",
+          "4e4ba56d50eee543a55f315fbb4aea3eec802e05fe01c89a789ae28de5f81eb0"
+        ],
+        "TAENMREN.otf": [
+          "aef1b4e32ba55e42764385e1042b0bc5fbb51998571a380ce7b5e63a0a82c4b2",
+          "897d8086f5798ce06d871b4febc13f0de6f4dcfa5a2a977b0524eef35c56814f"
+        ],
+        "TESSMEN.otf": [
+          "7c073a836d6837771668cc5be0f1816f502e54d5397f8e05e7b2f0281647219a",
+          "09e68da5eda6b8c61f98a5487ac6fe3b2057d4fb3ce8595751d5658409fc3da0"
         ]
       },
       "backends": {
@@ -16217,8 +16309,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "sample16-hwp2024",
               "backend": "native"
@@ -16311,8 +16403,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/pr/assets/issue_9743/print-font-validation.json",
+            "sha256": "ae11c3daae71f132dbbacbcb0b0952b10b96a3e67580b45a880672a8ef8cbe4f",
             "selector": {
               "key": "sample16-hwp2024",
               "backend": "wasm"

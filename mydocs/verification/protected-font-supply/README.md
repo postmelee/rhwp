@@ -24,6 +24,13 @@
   `gulim.ttc`의 검증된 해시를 허용한다. `sample10`의 Native 공급 목록에도 같은 해시를 허용한다.
   `yeongwol`과 `sample16` 저장본 3종은 `HYHWPEQ.TTF` 1.13(`a3a3cd992a89…`)을 사용한다.
   사용자·시스템 설치 경로나 SHA-256을 확인한 검증용 사본에서 공급한다.
+- 영월 서식은 원본의 바탕과 새굴림을 각각 `batang.ttc`의 Batang 면과 `NGULIM.TTF`의 New Gulim에 연결한다.
+  1쪽 U+2024에는 `HBATANG.TTF`의 한컴바탕을 사용한다. 독립 Print PDF에서 잉크가 있는 서로 다른 글리프를
+  각각 146개·78개·1개 대조했다. Native·WASM은 세 파일과 정본 수식 글꼴 `HYHWPEQ.TTF` 1.13을 이 순서로 공급한다.
+- sample16 세 형식에서 `ENGRP.otf`, `ENSS.otf`, `HCENGRP.otf`, `HCSPGRP.otf`, `TAENMREN.otf`,
+  `TESSMEN.otf`는 각 문서에 등록된 v3 해시도 허용한다. 61개를 공급했을 때와 이 여섯 파일을 뺀 55개를
+  공급했을 때 세 형식의 Native·WASM PNG가 384쪽 모두 바이트 단위로 일치했다. 문서별 원본 TSV와 실제
+  글꼴 선택 수치는 [영월·sample16 공급 검증](../../pr/assets/issue_9743/print-font-validation.json)에서 확인한다.
 - 시행령(`decree`)과 중첩 표(`nested`)의 Native·WASM은 Mac 사용자 설치본과 같은
   Palatino Linotype Regular(`pala.ttf`, SHA-256 `e47d594e2e2b…`)를 공급한다.
   시행령의 휴먼고딕 `HMKMG.TTF`와 휴먼명조 `HMKMM.TTF`는 각각 사용자 글꼴 폴더의
