@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "key": "chemical",
+  "backend": "native",
+  "profile": "print",
+  "dpi": 96,
+  "compat": "2022",
+  "page_count": 103,
+  "metric": "silhouette_raw_match_percent",
+  "radius_px": 2,
+  "input": {
+    "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+    "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+    "bytes": 193536
+  },
+  "reference_pdf": {
+    "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+    "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+    "bytes": 1226700
+  },
+  "native_source": "ea62f62ed7f0eec2ccb6a75e5b12f44fcd790eb4",
+  "native_binary_sha256": "ec6a656e107a3ee15f93129fcde60c482433a2fcd74de031e44777d0d6347db4",
+  "pdf_rasterizer": {
+    "backend": "pdfium",
+    "version": "153.0.7999.0",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0"
+  },
+  "additional_program": {
+    "filename": "HGJGT.otf",
+    "sha256": "ef7def56521a7087f67a623245a7c9c9899dfdc07e4839ed1f0a89f56e847013"
+  },
+  "previous_reproduction_validation": {
+    "path": "mydocs/verification/protected-font-supply/records/chemical-native-original-programs-validation.json",
+    "sha256": "69ad299abe03d6e68e9be999b292881c1cf0d60d708f6e8f1ab29635721f6af2",
+    "selector": {
+      "key": "chemical",
+      "backend": "native"
+    }
+  },
+  "runs": {
+    "before": {
+      "font_set": "407501e6ccf0cf8c",
+      "font_environment_sha256": "7391597ca1d06bfca8c36141f290fc8f744e9ec2d532fd7443dd7659b7f81ca2",
+      "tsv": {
+        "path": "mydocs/verification/protected-font-supply/records/chemical-native-split-font-before.tsv",
+        "sha256": "621f08d6778b54f5b70586caaa8ef58415e4bcd995ba5fc34b79f4e809d0b99b"
+      },
+      "visual_manifest_sha256": "e825d0bea9ae1eb03ab066ff1f8bc9958159af7c2546b295422d0243de3e08f9",
+      "minimum": "99.65",
+      "below_official_pages": [
+        35,
+        44,
+        67,
+        88,
+        89,
+        92,
+        93,
+        94,
+        95,
+        96
+      ],
+      "observed_junggothic_fallbacks": [
+        {
+          "requested": "HY Junggothic",
+          "resolved": "Malgun Gothic",
+          "source": "custom",
+          "bold": false,
+          "italic": false
+        },
+        {
+          "requested": "HY Junggothic",
+          "resolved": "Malgun Gothic",
+          "source": "custom",
+          "bold": true,
+          "italic": false
+        },
+        {
+          "requested": "HY Junggothic,Myeongjo-SPMJ",
+          "resolved": "HCR Dotum",
+          "source": "custom",
+          "bold": false,
+          "italic": false
+        },
+        {
+          "requested": "HY Junggothic,Myeongjo-SPMJ",
+          "resolved": "HCR Dotum",
+          "source": "custom",
+          "bold": true,
+          "italic": false
+        }
+      ],
+      "supplied_document_approved_alternatives": []
+    },
+    "after": {
+      "font_set": "a6013c2b14ec49cd",
+      "font_environment_sha256": "7391597ca1d06bfca8c36141f290fc8f744e9ec2d532fd7443dd7659b7f81ca2",
+      "tsv": {
+        "path": "mydocs/verification/protected-font-supply/records/chemical-native-split-font-after.tsv",
+        "sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+      },
+      "visual_manifest_sha256": "f9dfb7ca13a99fc82c95f08b5a84a9ce30c643ca987e7b3c0d24d61688426afc",
+      "minimum": "99.65",
+      "below_official_pages": [],
+      "observed_junggothic_fallbacks": [
+        {
+          "requested": "HY Junggothic",
+          "resolved": "Malgun Gothic",
+          "source": "custom",
+          "bold": false,
+          "italic": false
+        },
+        {
+          "requested": "HY Junggothic,Myeongjo-SPMJ",
+          "resolved": "HCR Dotum",
+          "source": "custom",
+          "bold": false,
+          "italic": false
+        },
+        {
+          "requested": "HY Junggothic,Myeongjo-SPMJ",
+          "resolved": "HCR Dotum",
+          "source": "custom",
+          "bold": true,
+          "italic": false
+        }
+      ],
+      "supplied_document_approved_alternatives": []
+    }
+  },
+  "improved_pages": [
+    35,
+    44,
+    67,
+    88,
+    89,
+    92,
+    93,
+    94,
+    95,
+    96
+  ],
+  "unchanged_pages": 93,
+  "declined_pages": [],
+  "prior_current_print_validation": {
+    "commit": "8c797a7d3da081d53cbd0d8599e6a67989c168cc",
+    "path": "mydocs/pr/assets/issue_6782/mcp-print-20261126/validation.json",
+    "sha256": "99d03c3a995de7d6e8126c3f452ac2a9e858f5bc133f5a035ca94aaf4fefe610",
+    "native_and_wasm_tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+  },
+  "source_evidence": "https://github.com/edwardkim/rhwp/issues/9732#issuecomment-7321618974",
+  "independent_print_contours": {
+    "method": "Normalize CFF and PDF Type 3 outlines to 1000 units per em, sample straight and cubic segments on a uniform parameter grid with control-polygon length divided by 0.8, then find the maximum nearest-neighbor distance in both directions.",
+    "unit": "1/1000 em",
+    "measurements": [
+      {
+        "script": "hangul",
+        "program": "HCHGJGT.otf",
+        "sha256_prefix": "2c6e8f5b65ef",
+        "pdf_faces": [
+          "T10",
+          "T16",
+          "T5"
+        ],
+        "face_character_pairs": 19,
+        "characters": "급내너다미아안않에연입처치칭하해",
+        "minimum": 55.425,
+        "maximum": 105.076
+      },
+      {
+        "script": "hangul",
+        "program": "HGMJ.otf",
+        "sha256_prefix": "352fc08acc3b",
+        "pdf_faces": [
+          "T10",
+          "T16",
+          "T5"
+        ],
+        "face_character_pairs": 19,
+        "characters": "급내너다미아안않에연입처치칭하해",
+        "minimum": 82.079,
+        "maximum": 172.0
+      },
+      {
+        "script": "hangul",
+        "program": "HGSMJ.otf",
+        "sha256_prefix": "ce22772ec45d",
+        "pdf_faces": [
+          "T10",
+          "T16",
+          "T5"
+        ],
+        "face_character_pairs": 19,
+        "characters": "급내너다미아안않에연입처치칭하해",
+        "minimum": 65.983,
+        "maximum": 200.345
+      },
+      {
+        "script": "hangul",
+        "program": "HGJGT.otf",
+        "sha256_prefix": "ef7def56521a",
+        "pdf_faces": [
+          "T10",
+          "T16",
+          "T5"
+        ],
+        "face_character_pairs": 19,
+        "characters": "급내너다미아안않에연입처치칭하해",
+        "minimum": 0.704,
+        "maximum": 1.004
+      }
+    ]
+  },
+  "byte_identical_pages_between_runs": {
+    "pdf_png": 103,
+    "render_tree": 103,
+    "rhwp_png": 55
+  }
+}
