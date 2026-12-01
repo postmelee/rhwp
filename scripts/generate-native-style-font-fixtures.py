@@ -16,6 +16,9 @@ def split_regular_for_coverage(output_dir):
     source = output_dir / "RHWPSuppliedStyle-Regular.ttf"
     for label, text in [("Latin", "AW"), ("Hangul", "총투자")]:
         font = TTFont(source, recalcTimestamp=False)
+        # These cmap fixtures do not exercise script baseline positioning.
+        if "BASE" in font:
+            del font["BASE"]
         options = subset.Options()
         options.name_IDs = ["*"]
         options.name_languages = ["*"]
