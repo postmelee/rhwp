@@ -72,6 +72,23 @@ class ProtectedFontHashesTest(unittest.TestCase):
             self.assertEqual(supply_hashes(manifest, "installed", scope), ["installed"])
             self.assertEqual(supply_hashes(manifest, "excluded", scope), [])
 
+    def test_verified_profile_only_accepts_exact_programs_for_its_document(self):
+        manifest = {
+            "font_sets": {"extra": {"files": [{"sha256": "observed"}, {"sha256": "excluded"}]},
+                          "default": {"files": [{"sha256": "usual"}]}},
+            "excluded_sha256": ["excluded"],
+            "accepted_sha256_pairs": {"face.ttf": ["observed", "alias"]},
+        }
+        regular = {"backends": {"native": {"font_set": "default"}}}
+        doc = {**regular, "verification_profiles": {"print": {"font_set": "extra"}}}
+        self.assertEqual(supply_hashes(manifest, "observed", doc, "print"), ["observed"])
+        for disallowed in ("alias", "excluded", "usual"):
+            self.assertEqual(supply_hashes(manifest, disallowed, doc, "print"), [])
+        for scope in (None, regular):
+            self.assertEqual(supply_hashes(manifest, "observed", scope, "print"), [])
+        self.assertEqual(supply_hashes(manifest, "observed", doc), [])
+        self.assertEqual(supply_hashes(manifest, "observed", doc, "unknown"), [])
+
     def test_active_equation_fonts_use_the_approved_version(self):
         manifest_path = (
             Path(__file__).resolve().parents[2]

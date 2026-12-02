@@ -502,3 +502,71 @@ fn cell_format_batch_keeps_metric_binding_when_style_ids_change() {
     core.select_canvas_metrics(false).unwrap();
     assert_ne!(positions(&run(&core)), positions(&after));
 }
+
+#[test]
+fn unmeasurable_style_preserves_neighboring_canvas_requests_and_portable_layout() {
+    use rhwp::model::document::{Document, Section};
+    use rhwp::model::paragraph::{CharShapeRef, Paragraph};
+    use rhwp::model::style::{CharShape, Font};
+
+    for (family, size, expected) in [
+        ("Canvas metric fixture", 1000, vec!["😀", "😁"]),
+        ("Canvas metric fixture", 0, vec!["😁"]),
+        ("", 1000, vec!["😁"]),
+    ] {
+        let mut doc = Document::default();
+        doc.doc_info.font_faces = vec![
+            vec![
+                Font {
+                    name: family.into(),
+                    ..Default::default()
+                },
+                Font {
+                    name: "Canvas metric fixture".into(),
+                    ..Default::default()
+                },
+            ];
+            7
+        ];
+        doc.doc_info.char_shapes = vec![
+            CharShape {
+                base_size: size,
+                ..Default::default()
+            },
+            CharShape {
+                font_ids: [1; 7],
+                base_size: 1000,
+                ..Default::default()
+            },
+        ];
+        doc.sections = vec![Section {
+            paragraphs: vec![Paragraph {
+                text: "😀😁".into(),
+                char_count: 5,
+                char_offsets: vec![0, 2],
+                char_shapes: vec![
+                    CharShapeRef {
+                        start_pos: 0,
+                        char_shape_id: 0,
+                    },
+                    CharShapeRef {
+                        start_pos: 2,
+                        char_shape_id: 1,
+                    },
+                ],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }];
+        let mut core = DocumentCore::new_empty();
+        core.set_document(doc);
+        let base = core.render_page_svg_native(0).unwrap();
+        let batch = core.collect_canvas_metric_requests(context()).unwrap();
+        let mut clusters: Vec<_> = batch.requests.iter().map(|r| r.cluster.as_str()).collect();
+        clusters.sort_unstable();
+        assert_eq!(clusters, expected, "family {family:?}, size {size}");
+        core.register_canvas_metric_replies(context(), batch.revision, replies(&batch))
+            .unwrap();
+        assert_eq!(core.render_page_svg_native(0).unwrap(), base);
+    }
+}

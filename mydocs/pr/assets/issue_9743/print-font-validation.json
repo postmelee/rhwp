@@ -1,0 +1,332 @@
+{
+  "renderer_commit": "6bee30f00cd22396cf15ce346bf879e1cf803374",
+  "metric": "silhouette_raw_match_percent",
+  "dpi": 96,
+  "radius_px": 2,
+  "datasets": [
+    {
+      "key": "yeongwol",
+      "backend": "native",
+      "pages": 4,
+      "input_sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+      "pdf_sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+      "tsv": "mydocs/pr/assets/issue_9743/yeongwol-native.tsv",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+      "minimum": 100.0,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "raw_unmatched_pixels_by_page": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "yeongwol",
+      "backend": "wasm",
+      "pages": 4,
+      "input_sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+      "pdf_sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+      "tsv": "mydocs/pr/assets/issue_9743/yeongwol-wasm.tsv",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+      "minimum": 100.0,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "wasm_bundle": {
+        "rhwp.js": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+        "rhwp_bg.wasm": "d91a8c27cac287812520d90eff60ab3fe4dc6618921fc6c4925ddf0497c4119c"
+      },
+      "raw_unmatched_pixels_by_page": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "native",
+      "pages": 64,
+      "input_sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+      "pdf_sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+      "tsv": "mydocs/pr/assets/issue_9743/sample16-hwpx-native.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+      "minimum": 99.97,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "full_and_without_six_identical_pngs": 64
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "wasm",
+      "pages": 64,
+      "input_sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+      "pdf_sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+      "tsv": "mydocs/pr/assets/issue_9743/sample16-hwpx-wasm.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+      "minimum": 99.97,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "wasm_bundle": {
+        "rhwp.js": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+        "rhwp_bg.wasm": "d91a8c27cac287812520d90eff60ab3fe4dc6618921fc6c4925ddf0497c4119c"
+      },
+      "full_and_without_six_identical_pngs": 64
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "native",
+      "pages": 64,
+      "input_sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+      "pdf_sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+      "tsv": "mydocs/pr/assets/issue_9743/sample16-hwp2022-native.tsv",
+      "tsv_sha256": "0ca3c82b1c84a20190c84652c83f20679bf9acd05073139718a13e281869c6cb",
+      "minimum": 99.96,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "full_and_without_six_identical_pngs": 64
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "wasm",
+      "pages": 64,
+      "input_sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+      "pdf_sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+      "tsv": "mydocs/pr/assets/issue_9743/sample16-hwp2022-wasm.tsv",
+      "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360",
+      "minimum": 99.97,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "wasm_bundle": {
+        "rhwp.js": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+        "rhwp_bg.wasm": "d91a8c27cac287812520d90eff60ab3fe4dc6618921fc6c4925ddf0497c4119c"
+      },
+      "full_and_without_six_identical_pngs": 64
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "native",
+      "pages": 64,
+      "input_sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+      "pdf_sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+      "tsv": "mydocs/pr/assets/issue_9743/sample16-hwp2024-native.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+      "minimum": 99.97,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "full_and_without_six_identical_pngs": 64
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "wasm",
+      "pages": 64,
+      "input_sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+      "pdf_sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+      "tsv": "mydocs/pr/assets/issue_9743/sample16-hwp2024-wasm.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+      "minimum": 99.97,
+      "registered_floor_violations": 0,
+      "native_cli_sha256": "a5232ed129a71a7f07fc92691a056494486a0e83a9dd7eb4c50efba6a3a5f36f",
+      "wasm_bundle": {
+        "rhwp.js": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+        "rhwp_bg.wasm": "d91a8c27cac287812520d90eff60ab3fe4dc6618921fc6c4925ddf0497c4119c"
+      },
+      "full_and_without_six_identical_pngs": 64
+    }
+  ],
+  "yeongwol": {
+    "independent_pdf_embedded_font_matches": {
+      "Batang": {
+        "visible_distinct_glyphs": 146,
+        "matched": 146,
+        "program_sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "collection_face": 0
+      },
+      "New Gulim": {
+        "visible_distinct_glyphs": 78,
+        "matched": 78,
+        "program_sha256": "871b6190046c01ccabf52c80e393af623176c1a30a86a8a297f6f1acfbdd9b43"
+      },
+      "Haansoft Batang": {
+        "visible_distinct_glyphs": 1,
+        "matched": 1,
+        "character": "U+2024",
+        "page": 1,
+        "program_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      }
+    },
+    "method": "Independent Print embedded TrueType contours by Unicode and embedded GID; on/off-curve coordinates normalized by unitsPerEm, allowing a cyclic start or reversed winding. White-space glyphs excluded.",
+    "comparison_faces": {
+      "Haansoft Batang for Batang": "124/146",
+      "Gulim for New Gulim": "76/78"
+    },
+    "registered_equation_font": "HYHWPEQ.TTF 1.13",
+    "four_programs": {
+      "native_decisions": [
+        {
+          "requested": "Batang",
+          "resolved": "Batang",
+          "source": "custom",
+          "characters": 790
+        },
+        {
+          "requested": "Batang",
+          "resolved": "Haansoft Batang",
+          "source": "custom",
+          "characters": 1
+        },
+        {
+          "requested": "New Gulim",
+          "resolved": "New Gulim",
+          "source": "custom",
+          "characters": 537
+        }
+      ],
+      "omitted": 0,
+      "ordered_supply": [
+        {
+          "filename": "batang.ttc",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "filename": "NGULIM.TTF",
+          "sha256": "871b6190046c01ccabf52c80e393af623176c1a30a86a8a297f6f1acfbdd9b43"
+        },
+        {
+          "filename": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "filename": "HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        }
+      ],
+      "environment": {
+        "path": "mydocs/verification/protected-font-supply/environments/yeongwol-hancom-print-fonts.json",
+        "sha256": "79ddb2385c2a3f96941df3c5f5cdefe51714541a24c11f76939277665469c060"
+      },
+      "scope": "Document-specific independent Print reproduction. The primary upstream Native and WASM supplies are recorded in the protected manifest."
+    },
+    "previous_142_available_programs": {
+      "native_decisions": [
+        {
+          "requested": "Batang",
+          "resolved": "Haansoft Batang",
+          "source": "custom",
+          "characters": 791
+        },
+        {
+          "requested": "Gulim,Haansoft Dotum",
+          "resolved": "Haansoft Dotum",
+          "source": "custom",
+          "characters": 537
+        }
+      ],
+      "omitted": 0,
+      "native_unmatched_pixels": [
+        0,
+        0,
+        14,
+        0
+      ],
+      "wasm_unmatched_pixels": [
+        0,
+        0,
+        10,
+        0
+      ]
+    }
+  },
+  "sample16": {
+    "scope": "Three registered sample16 inputs. The six archive programs occupied slots 2, 8, 11, 17, 38 and 46. The complete ordered 61-file supplies match the defaults in upstream commit a890b55fb2ef55934bb45acce3671717b206dc3c.",
+    "native_observed": [
+      {
+        "document": "sample16-hwp2022",
+        "pages": 64,
+        "characters": 56211,
+        "counts_by_source": {
+          "custom": 56208,
+          "system": 3
+        },
+        "candidate_families_selected": [],
+        "omitted": 0
+      },
+      {
+        "document": "sample16-hwp2024",
+        "pages": 64,
+        "characters": 56211,
+        "counts_by_source": {
+          "custom": 56209,
+          "system": 2
+        },
+        "candidate_families_selected": [],
+        "omitted": 0
+      },
+      {
+        "document": "sample16-hwpx",
+        "pages": 64,
+        "characters": 56211,
+        "counts_by_source": {
+          "custom": 56209,
+          "system": 2
+        },
+        "candidate_families_selected": [],
+        "omitted": 0
+      }
+    ],
+    "registered_mac_reference": {
+      "path": "01c7b48c06f35b74c654096b61303f0e7c0c79b7:mydocs/pr/assets/issue_7114/sample16-mac-protection-20261127/paired-pages.tsv",
+      "sha256": "bd029dffc8524d87fcf4fa042dff0f56f1b768ff664c0d30576aef881db6af86"
+    },
+    "series": [
+      {
+        "key": "sample16-hwp2022",
+        "backend": "native",
+        "raw_equal_to_20261127": 64,
+        "pngs_identical_to_20261127": 45
+      },
+      {
+        "key": "sample16-hwp2024",
+        "backend": "native",
+        "raw_equal_to_20261127": 64,
+        "pngs_identical_to_20261127": 45
+      },
+      {
+        "key": "sample16-hwpx",
+        "backend": "native",
+        "raw_equal_to_20261127": 64,
+        "pngs_identical_to_20261127": 45
+      },
+      {
+        "key": "sample16-hwp2022",
+        "backend": "wasm",
+        "raw_equal_to_20261127": 64,
+        "pngs_identical_to_20261127": 64,
+        "requested_font_loads_matching_the_six_programs": 0
+      },
+      {
+        "key": "sample16-hwp2024",
+        "backend": "wasm",
+        "raw_equal_to_20261127": 64,
+        "pngs_identical_to_20261127": 64,
+        "requested_font_loads_matching_the_six_programs": 0
+      },
+      {
+        "key": "sample16-hwpx",
+        "backend": "wasm",
+        "raw_equal_to_20261127": 64,
+        "pngs_identical_to_20261127": 64,
+        "requested_font_loads_matching_the_six_programs": 0
+      }
+    ],
+    "native_system_observations": {
+      "family": "Apple SD Gothic Neo",
+      "occurrences": 7,
+      "pages": [
+        "HWP2022 p40 U+119E",
+        "all three variants p43 U+00D7 and U+00F7"
+      ]
+    }
+  }
+}

@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "key": "sample10",
+  "backend": "native",
+  "profile": "print",
+  "dpi": 96,
+  "compat": "2022",
+  "page_count": 763,
+  "metric": "silhouette_raw_match_percent",
+  "radius_px": 2,
+  "input": {
+    "path": "samples/hwp3-sample10.hwp",
+    "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+    "bytes": 945360
+  },
+  "reference_pdf": {
+    "path": "pdf/issue8371/hwp3-sample10-2020.pdf",
+    "sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+    "bytes": 96185197
+  },
+  "native_source": "ea62f62ed7f0eec2ccb6a75e5b12f44fcd790eb4",
+  "native_binary_sha256": "ec6a656e107a3ee15f93129fcde60c482433a2fcd74de031e44777d0d6347db4",
+  "pdf_rasterizer": {
+    "backend": "pdfium",
+    "version": "153.0.7999.0",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0"
+  },
+  "additional_program": {
+    "filename": "HGJGT.otf",
+    "sha256": "ef7def56521a7087f67a623245a7c9c9899dfdc07e4839ed1f0a89f56e847013"
+  },
+  "previous_reproduction_validation": {
+    "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
+    "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+    "selector": {
+      "key": "sample10",
+      "backend": "native"
+    }
+  },
+  "runs": {
+    "before": {
+      "font_set": "5f486e0383f58ba7",
+      "font_environment_sha256": "90643398dedda2c21a45fe64973a2474ee4746da13ef89e0cef32555d136bda0",
+      "tsv": {
+        "path": "mydocs/verification/protected-font-supply/records/sample10-native-split-font-before.tsv",
+        "sha256": "12264dabd8de14185673edb62b663ac947246e30b783a49cff2a5b3dcad6e733"
+      },
+      "visual_manifest_sha256": "3dd5f5fcf6cb82877b14baa3d69bbf1756c2d162e6f79d5ee8543d7c300d23c0",
+      "minimum": "99.57",
+      "below_official_pages": [
+        23,
+        51,
+        66,
+        131,
+        147,
+        184,
+        207,
+        351,
+        606,
+        688,
+        690,
+        693,
+        730
+      ],
+      "observed_junggothic_fallbacks": [],
+      "supplied_document_approved_alternatives": [
+        {
+          "filename": "cour.ttf",
+          "registry_sha256": "6aab1f79264ccda1e7129dba62dbe3750b10eaa27408a327dadb808724e62c84",
+          "used_sha256": "93c3ff526c19d03496c01c6a1bfd1031f97af021a13e859a89dfc717a0b6b6ec"
+        },
+        {
+          "filename": "courbd.ttf",
+          "registry_sha256": "e376f24c9f27eb7370b25aa366d78da731834a1aea651858801c9a14e8906943",
+          "used_sha256": "716c08d704f154870bd9fb78b185d0b644912301dfa9c9e6daf45bdb4832a299"
+        },
+        {
+          "filename": "courbi.ttf",
+          "registry_sha256": "ac3b362cf998eb33475655e12ab7cb2f6a35d1f2eff6f76af00ebb6f81c53ee7",
+          "used_sha256": "8fdb188252a2db0f020c89831bddb61cadfe290c3616fe534479b4d3b10d09c1"
+        },
+        {
+          "filename": "couri.ttf",
+          "registry_sha256": "546406ddbb3e3f6b876a5e8a5dee62ac090d1448662e98d8844b22393813dd13",
+          "used_sha256": "5861588608d3a3775d921a7e4acb8362b21630c6b63718bc68adb7137ce53beb"
+        },
+        {
+          "filename": "times.ttf",
+          "registry_sha256": "fbb57cdb0079137adc0e478913ca134dfee02aa2ef443738ec5e839bf97a1f7f",
+          "used_sha256": "2cff2a03d8034801979dd6d16f09b9a825c3d710fcf068f2ebfbf0e1425c87cf"
+        },
+        {
+          "filename": "timesbd.ttf",
+          "registry_sha256": "e94ff9111656f17bd81e9f822f1e234edcd370bcbacfdebf998b8938f525ac77",
+          "used_sha256": "621b4a765fef5d255d19530f4bf936104c6519f2e232a0eef1923474e5b9cf22"
+        },
+        {
+          "filename": "timesbi.ttf",
+          "registry_sha256": "8d2c8d8d25d9fc529d08558c42effa771617914a455603881e212a26e2f2ddcd",
+          "used_sha256": "2852329a38acf9252504669d9c23d5e88366cf77e8209d508f5e7198639648ea"
+        },
+        {
+          "filename": "timesi.ttf",
+          "registry_sha256": "c2c134968be4259aaa78845d3aca5e91c4a0bd10d98e4d2e48ac3c12f3c63b89",
+          "used_sha256": "3a1c2bc8528bfa432e0414d4ec69bf5813563c474e16a9ad0f57ca262f8d24a2"
+        },
+        {
+          "filename": "arial.ttf",
+          "registry_sha256": "5f9f2d8104ad5e69e1be8107224063dc8c36f9e24680b2f9be324244c0b424a1",
+          "used_sha256": "c9b76220a5be42ead4733611e417cd65c5fd8aeaa33eb56576ac378a37d130a1"
+        },
+        {
+          "filename": "arialbd.ttf",
+          "registry_sha256": "3680a1bbffab914f36b27d5fd97b193de5bccfab882c41b41b5f8f99457b4820",
+          "used_sha256": "766f06ac8761f82f25d032a220e89438f6064591af9915061f20b949efdedf69"
+        },
+        {
+          "filename": "arialbi.ttf",
+          "registry_sha256": "77a0b63c5f73eb85923f10359e68b8fc768487ae88ad902a1ea21276954e205b",
+          "used_sha256": "e432c1b3568bd207e30e3d52d41e6431ea53a679eb52dd79b1a36aa6a4f3b994"
+        },
+        {
+          "filename": "ariali.ttf",
+          "registry_sha256": "c30c71d614e143c0d4e42aaf04d9a1f50f90b365a2654eb3f2c6598e5655af08",
+          "used_sha256": "79a5742b865cf06891d4ae43e42cac0e5169c7b7b06b5b3c24ef8e0966d27b62"
+        }
+      ]
+    },
+    "after": {
+      "font_set": "02bb97e32582b62b",
+      "font_environment_sha256": "871dd1f459d1a847c70e39781f25cbd0409a89d68f2d628e0282dcac8dcce8d6",
+      "tsv": {
+        "path": "mydocs/verification/protected-font-supply/records/sample10-native-split-font-after.tsv",
+        "sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f"
+      },
+      "visual_manifest_sha256": "8b01e2452034d3a275a52991073445bd9d83c96c7381911cc4ef999045ff732d",
+      "minimum": "99.57",
+      "below_official_pages": [],
+      "observed_junggothic_fallbacks": [],
+      "supplied_document_approved_alternatives": [
+        {
+          "filename": "cour.ttf",
+          "registry_sha256": "6aab1f79264ccda1e7129dba62dbe3750b10eaa27408a327dadb808724e62c84",
+          "used_sha256": "93c3ff526c19d03496c01c6a1bfd1031f97af021a13e859a89dfc717a0b6b6ec"
+        },
+        {
+          "filename": "courbd.ttf",
+          "registry_sha256": "e376f24c9f27eb7370b25aa366d78da731834a1aea651858801c9a14e8906943",
+          "used_sha256": "716c08d704f154870bd9fb78b185d0b644912301dfa9c9e6daf45bdb4832a299"
+        },
+        {
+          "filename": "courbi.ttf",
+          "registry_sha256": "ac3b362cf998eb33475655e12ab7cb2f6a35d1f2eff6f76af00ebb6f81c53ee7",
+          "used_sha256": "8fdb188252a2db0f020c89831bddb61cadfe290c3616fe534479b4d3b10d09c1"
+        },
+        {
+          "filename": "couri.ttf",
+          "registry_sha256": "546406ddbb3e3f6b876a5e8a5dee62ac090d1448662e98d8844b22393813dd13",
+          "used_sha256": "5861588608d3a3775d921a7e4acb8362b21630c6b63718bc68adb7137ce53beb"
+        },
+        {
+          "filename": "times.ttf",
+          "registry_sha256": "fbb57cdb0079137adc0e478913ca134dfee02aa2ef443738ec5e839bf97a1f7f",
+          "used_sha256": "2cff2a03d8034801979dd6d16f09b9a825c3d710fcf068f2ebfbf0e1425c87cf"
+        },
+        {
+          "filename": "timesbd.ttf",
+          "registry_sha256": "e94ff9111656f17bd81e9f822f1e234edcd370bcbacfdebf998b8938f525ac77",
+          "used_sha256": "621b4a765fef5d255d19530f4bf936104c6519f2e232a0eef1923474e5b9cf22"
+        },
+        {
+          "filename": "timesbi.ttf",
+          "registry_sha256": "8d2c8d8d25d9fc529d08558c42effa771617914a455603881e212a26e2f2ddcd",
+          "used_sha256": "2852329a38acf9252504669d9c23d5e88366cf77e8209d508f5e7198639648ea"
+        },
+        {
+          "filename": "timesi.ttf",
+          "registry_sha256": "c2c134968be4259aaa78845d3aca5e91c4a0bd10d98e4d2e48ac3c12f3c63b89",
+          "used_sha256": "3a1c2bc8528bfa432e0414d4ec69bf5813563c474e16a9ad0f57ca262f8d24a2"
+        },
+        {
+          "filename": "arial.ttf",
+          "registry_sha256": "5f9f2d8104ad5e69e1be8107224063dc8c36f9e24680b2f9be324244c0b424a1",
+          "used_sha256": "c9b76220a5be42ead4733611e417cd65c5fd8aeaa33eb56576ac378a37d130a1"
+        },
+        {
+          "filename": "arialbd.ttf",
+          "registry_sha256": "3680a1bbffab914f36b27d5fd97b193de5bccfab882c41b41b5f8f99457b4820",
+          "used_sha256": "766f06ac8761f82f25d032a220e89438f6064591af9915061f20b949efdedf69"
+        },
+        {
+          "filename": "arialbi.ttf",
+          "registry_sha256": "77a0b63c5f73eb85923f10359e68b8fc768487ae88ad902a1ea21276954e205b",
+          "used_sha256": "e432c1b3568bd207e30e3d52d41e6431ea53a679eb52dd79b1a36aa6a4f3b994"
+        },
+        {
+          "filename": "ariali.ttf",
+          "registry_sha256": "c30c71d614e143c0d4e42aaf04d9a1f50f90b365a2654eb3f2c6598e5655af08",
+          "used_sha256": "79a5742b865cf06891d4ae43e42cac0e5169c7b7b06b5b3c24ef8e0966d27b62"
+        }
+      ]
+    }
+  },
+  "improved_pages": [
+    23,
+    51,
+    66,
+    131,
+    147,
+    184,
+    207,
+    351,
+    606,
+    688,
+    690,
+    693,
+    730
+  ],
+  "unchanged_pages": 750,
+  "declined_pages": [],
+  "document_font_address": {
+    "source": "한양중고딕",
+    "font_id": 2,
+    "hangul": "HYJunggothic-HGJGT",
+    "latin": "HYJunggothic-ENJGT",
+    "preserved_symbol_face": "HYJunggothic-SPJGT"
+  },
+  "source_evidence": "https://github.com/edwardkim/rhwp/issues/9732#issuecomment-7322154723",
+  "independent_print_contours": {
+    "method": "Normalize CFF and PDF Type 3 outlines to 1000 units per em, sample straight and cubic segments on a uniform parameter grid with control-polygon length divided by 0.8, then find the maximum nearest-neighbor distance in both directions.",
+    "unit": "1/1000 em",
+    "measurements": [
+      {
+        "script": "hangul",
+        "program": "HCHGJGT.otf",
+        "sha256_prefix": "2c6e8f5b65ef",
+        "pdf_faces": [
+          "T12"
+        ],
+        "face_character_pairs": 9,
+        "characters": "경명방법상생성정행",
+        "minimum": 57.313,
+        "maximum": 83.424
+      },
+      {
+        "script": "hangul",
+        "program": "HGMJ.otf",
+        "sha256_prefix": "352fc08acc3b",
+        "pdf_faces": [
+          "T12"
+        ],
+        "face_character_pairs": 9,
+        "characters": "경명방법상생성정행",
+        "minimum": 136.001,
+        "maximum": 213.209
+      },
+      {
+        "script": "hangul",
+        "program": "HGSMJ.otf",
+        "sha256_prefix": "ce22772ec45d",
+        "pdf_faces": [
+          "T12"
+        ],
+        "face_character_pairs": 9,
+        "characters": "경명방법상생성정행",
+        "minimum": 162.892,
+        "maximum": 224.374
+      },
+      {
+        "script": "hangul",
+        "program": "HGJGT.otf",
+        "sha256_prefix": "ef7def56521a",
+        "pdf_faces": [
+          "T12"
+        ],
+        "face_character_pairs": 9,
+        "characters": "경명방법상생성정행",
+        "minimum": 1.0,
+        "maximum": 1.099
+      },
+      {
+        "script": "latin",
+        "program": "ENJGT.otf",
+        "sha256_prefix": "25dc3c5c9fd7",
+        "pdf_faces": [
+          "T12"
+        ],
+        "face_character_pairs": 7,
+        "characters": "OQT_aer",
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      {
+        "script": "latin",
+        "program": "HCENJGT.otf",
+        "sha256_prefix": "a5682f13446b",
+        "pdf_faces": [
+          "T12"
+        ],
+        "face_character_pairs": 7,
+        "characters": "OQT_aer",
+        "minimum": 40.044,
+        "maximum": 502.801
+      }
+    ]
+  },
+  "byte_identical_pages_between_runs": {
+    "pdf_png": 763,
+    "render_tree": 763,
+    "rhwp_png": 601
+  }
+}

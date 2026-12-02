@@ -1,0 +1,12 @@
+{
+  "id": "yeongwol-hancom-print-fonts",
+  "preserveSourceMetrics": true,
+  "substitutions": {
+    "바탕": "Batang",
+    "새굴림": "New Gulim"
+  },
+  "trueTypeFaces": [
+    "New Gulim",
+    "Batang"
+  ]
+}

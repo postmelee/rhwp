@@ -1,0 +1,1876 @@
+{
+  "schema_version": 1,
+  "execution_origin": {
+    "kind": "local_visual_sweep",
+    "github_actions_run": null
+  },
+  "runtime": {
+    "native": {
+      "pdfium_version": "153.0.7999.0",
+      "pdfium_library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "pdfium_wrapper_version": "5.13.0",
+      "png_exporter_sha256": "6f080cfbe334b4fec117555d6fbc36661ba68b0ac991b7df827d4901e0d4f304",
+      "layout_generations": [
+        "2022",
+        "2024"
+      ]
+    },
+    "wasm": {
+      "pdfium_version": "153.0.7999.0",
+      "pdfium_library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "pdfium_wrapper_version": "5.13.0",
+      "png_exporter_sha256": "6f080cfbe334b4fec117555d6fbc36661ba68b0ac991b7df827d4901e0d4f304",
+      "canvas_exporter_sha256": "522de650a06ac73bac1b23f08c8d67fc66d5cef8e33a96b5710d49c05784660e",
+      "font_registration_sha256": "fe7f304c3f69d3ad9f86d804598f5b41f7223070301bbb6c939c2ac0d77236bd",
+      "browser_family": "Google Chrome",
+      "browser_version_in_export_receipt": null,
+      "layout_generations": [
+        "2022",
+        "2024"
+      ]
+    }
+  },
+  "engine_source": "ea62f62ed7f0eec2ccb6a75e5b12f44fcd790eb4",
+  "tooling_source": "b0ecfab13eaa9d7c86a933fb548dd4b8ac19f75d",
+  "font_ledger_sources": [
+    "ab923ef08b179652b5da17748f97425c551987b9",
+    "68ffc7612a3f8bb9baffda286a5372c49dc71de6"
+  ],
+  "official_floor": {
+    "path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+    "sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a"
+  },
+  "metric": "silhouette_raw_match_percent",
+  "radius_px": 2,
+  "comparison_profile": "print",
+  "host": {
+    "os": "macOS",
+    "version": "26.5.2",
+    "arch": "arm64"
+  },
+  "native_binary_sha256": "ec6a656e107a3ee15f93129fcde60c482433a2fcd74de031e44777d0d6347db4",
+  "wasm_sha256": "7cc4e8f8ca411f0196f8e022a81a6b79bf060bb92d7f14f84af389522c23b25e",
+  "wasm_js_sha256": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+  "visual_sweep_sha256": "de6ce038084e534187164796bc84467d83fb43c029c7529160f2ea318e46c250",
+  "documents": [
+    {
+      "key": "yeongwol",
+      "source": {
+        "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+        "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+        "bytes": 20800
+      },
+      "reference_pdf": {
+        "path": "pdf/issue7642-failed-inputs-followup-20261011/20099369_yeongwol_forms-2020.pdf",
+        "sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+        "bytes": 91696
+      },
+      "pages": 4,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 62,
+          "font_set": "94cf52effd4f949b"
+        },
+        "wasm": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 61,
+          "font_set": "35b43de1f244e444"
+        }
+      }
+    },
+    {
+      "key": "seo-body-list-typed",
+      "source": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+        "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+        "bytes": 4096
+      },
+      "reference_pdf": {
+        "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+        "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+        "bytes": 19110
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "ce8e91fd9396b10541de11d161121dc6a39632769020195a4f12d1bdb9bc12ee",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": "ad69caed02a200ccae2dd30583e6c933e57c44c170d803fc7a1b6a6f5f81b2f2",
+          "typeface_receipt_sha256": [
+            "a2b2d5ae3e242c4c05813207784479798d83fc5a8410b6d03e4bf5ef3cb2e97f"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "d137c281771d0396cf79ebd142f0774bf5bde0da75be6d1ec2b6192d22f3c19a",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "509495921fff25080a405cad3ed64e0e8252fa6b5a7d30f222f284516fa69570",
+            "68c093abbce18a6983ecd7390c10f6f5dcffe124e0db20392870532625126494"
+          ],
+          "font_catalog_sha256": [
+            "99a6a1d8ca32cb4e412bcd7aacbb44ce9cb69c8d6e4d717a593ac041946742a6"
+          ]
+        }
+      }
+    },
+    {
+      "key": "handbook-hwp",
+      "source": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwp",
+        "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+        "bytes": 10687488
+      },
+      "reference_pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf",
+        "sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593",
+        "bytes": 4692840
+      },
+      "pages": 383,
+      "compat": "2024",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 383,
+          "minimum": "99.97",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/handbook-hwp-native.tsv",
+            "sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+          },
+          "visual_manifest_sha256": "04ee0e9e97dc82f08ca2b6be6ddc1cd71dd0a8932d0eb40659ad7d4428ae912b",
+          "font_set": "a93b1d9fa44c8080",
+          "supplied_programs": 48,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "9d1351039b7e802f708c5c1bab199b30c612eaf4ab9a3f9561d2eee1ceb892be",
+          "effective_font_environment_sha256": "0c550c100f09bd2e5dee8a87ea2cad00945ff95a68d62dc3cb05b973b16b67fa",
+          "typeface_receipt_sha256": [
+            "7d5d0fb09f43f338b594befd714fc97dd179ed25b3c67cfba9173dcfa2a30dbf",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "f4c487ac019fde74d43287985dc5104c0d0d11f237996e37242fb1cfa22dc2ae",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "6d30ad306c8a09e8cea616b5ac59d26a883139ba71f388eca6df349f18bb2442",
+            "ef865f31ca89062f29506fa05c76000ecc51310948fea99d0be1ff73828d188e",
+            "ef865f31ca89062f29506fa05c76000ecc51310948fea99d0be1ff73828d188e"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 383,
+          "minimum": "99.96",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/handbook-hwp-wasm.tsv",
+            "sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+          },
+          "visual_manifest_sha256": "9b9395ea47e45047f98314ccafecb2a9b631a1389fd8c65371d2458a620aa242",
+          "font_set": "3f276ef6e0f8d9c2",
+          "supplied_programs": 50,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+          "effective_font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+          "typeface_receipt_sha256": [
+            "18bc1994e601537e33e6afc8aaf207005994413eec8de79989346b7c12da948b",
+            "089b83b0249d8c32656ed52f7b6930d205df0474e65954e0cbefea5dd7573340",
+            "f1dc3094bbf7c881c95c81e6d58ddef0490212b9c6c73836672ab5225d5a6435",
+            "3a534990dae3d16653a4505f395cdee2f840a1d86018384ce37de3605173372b",
+            "1960e5d9f3f9bcb4bdf8a3a3f6e84f3c6955621b0e936ce769a3c892cd1edb30",
+            "b0f8ce3c1ffa72f33c0fd57d7ce8f358f1d206cc730b5b7e08313894f0030c1d",
+            "03702feb1b3e9ca627d1be109dafd703dae0f5e40ec4cd9c7f6a105eea40de6f",
+            "cdd30808f44ad1b923f13ae5706dde71ca8714f68da358f1579e24f0b49e60e6"
+          ],
+          "font_catalog_sha256": [
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd"
+          ]
+        }
+      }
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "source": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+        "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+        "bytes": 4096
+      },
+      "reference_pdf": {
+        "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+        "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+        "bytes": 43664
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "f5079626a176e71da41fe1be50ecf6795c2eed8c5f917b75de90533484c8746c",
+          "font_set": "222613226873cc85",
+          "supplied_programs": 5,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "1aa4baa41c9959c3f56e39e6e1496210c8bcc3821e76bd5cfeb900bb49ea265c",
+          "effective_font_environment_sha256": "1b5dbb621062ebb89610513227b16c793deac0ca2c302147c4b6205a7aae73d4",
+          "typeface_receipt_sha256": [
+            "1250c9fd5877c83059f58a8febfe3f27febcf31958638974f343f903788ecb1b"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "c16d6bc104d216354c5aee9cbf34b4200d5a7aca688b6908454d397245c9f23d",
+          "font_set": "222613226873cc85",
+          "supplied_programs": 5,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "8b1f642d8d216da0b62a26a45eb6ba58024b655ba1f1cef02b423655d1900fb9",
+            "c7d811c62fa919b15e998a6a319e1cfa98e5d724410be480c5e95279b553b8db"
+          ],
+          "font_catalog_sha256": [
+            "505f481397c28cb88bbef3aec9640ba134572e6d396c8fdf9ae63ece8ee05785"
+          ]
+        }
+      }
+    },
+    {
+      "key": "sample16-hwpx",
+      "source": {
+        "path": "samples/hwp3-sample16-hwp5.hwpx",
+        "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+        "bytes": 3061900
+      },
+      "reference_pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-hwpx-2024.pdf",
+        "sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+        "bytes": 2234018
+      },
+      "pages": 64,
+      "compat": "2024",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 6,
+          "font_set": "89ef2bbf36b53b41"
+        },
+        "wasm": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 6,
+          "font_set": "89ef2bbf36b53b41"
+        }
+      }
+    },
+    {
+      "key": "sample16-hwp2022",
+      "source": {
+        "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+        "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+        "bytes": 3048448
+      },
+      "reference_pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2022-hwp-2020.pdf",
+        "sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+        "bytes": 1830277
+      },
+      "pages": 64,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 6,
+          "font_set": "89ef2bbf36b53b41"
+        },
+        "wasm": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 6,
+          "font_set": "89ef2bbf36b53b41"
+        }
+      }
+    },
+    {
+      "key": "seo-re-03-latin",
+      "source": {
+        "path": "samples/re-03-latin-only-hancom.hwp",
+        "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+        "bytes": 9216
+      },
+      "reference_pdf": {
+        "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+        "bytes": 11752
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "ba3d5f54cf312ea17d26fe6fe86f3691b3615aab281eba619cefbf569401c585",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": "5fbcf3e65349c804ee9da2ec15c402501c0418c2cd8632d35a4506224eba46c5",
+          "typeface_receipt_sha256": [
+            "c932ad1e646157f76a6c728f6185011dccead9ee6626d45c0269e78591ca0d3f"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "7c765892246b5143ec62dbd80ed7116f93bdf503211c65da4195338362774a63",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "8afba606db6a74cf6a2f7e3237346a99dd785f8e76574aa9bb8a39f6a3eb3d0c",
+            "d220811309de71a9dd889c3deb2b9535f726dc85dd672f63df80e65a288fdd05"
+          ],
+          "font_catalog_sha256": [
+            "99a6a1d8ca32cb4e412bcd7aacbb44ce9cb69c8d6e4d717a593ac041946742a6"
+          ]
+        }
+      }
+    },
+    {
+      "key": "angle-narrow",
+      "source": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+        "bytes": 6848
+      },
+      "reference_pdf": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+        "bytes": 10328
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "fd682fd0dcc3cb3ad9e4118eb057ec1a78acbd5d7d9eaa12021d118e8b47bea8",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": "5fbcf3e65349c804ee9da2ec15c402501c0418c2cd8632d35a4506224eba46c5",
+          "typeface_receipt_sha256": [
+            "79b7c79df1410a084f94b4ba0b1e887aa7cde0aeb2018e6272313e07dbe0d1c7"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "640b4f3d7cbc2a0223b2d4c6cba5d1875d07a4c0cc82524c89521b33ff14fa9d",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "02dc826b952bc0e4fab70d08d435c598b675b3e825983cc564a9908b9741305e",
+            "d863fd27b65f277c9f1e914cb99b0d6bbd6370766e5801cf93371e8616b6e006"
+          ],
+          "font_catalog_sha256": [
+            "99a6a1d8ca32cb4e412bcd7aacbb44ce9cb69c8d6e4d717a593ac041946742a6"
+          ]
+        }
+      }
+    },
+    {
+      "key": "outline",
+      "source": {
+        "path": "samples/task3307/issue3307_outline_number.hwpx",
+        "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+        "bytes": 57890
+      },
+      "reference_pdf": {
+        "path": "pdf/task3307/issue3307_outline_number-2020.pdf",
+        "sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+        "bytes": 237518
+      },
+      "pages": 9,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 9,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/outline-native.tsv",
+            "sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+          },
+          "visual_manifest_sha256": "e5eb1284640b454dacbf8f320b2d71374d1d3e0c08d2b072b14e4ef06321ffc8",
+          "font_set": "6ee58a17ad05fea2",
+          "supplied_programs": 43,
+          "approved_program_alternatives": [
+            {
+              "filename": "ENGGT.otf",
+              "used_sha256": "d4783b24266c1d24af76c4330801ed119bbda4221357f0170964964b7a3624c9"
+            },
+            {
+              "filename": "ENJGT.otf",
+              "used_sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+            },
+            {
+              "filename": "ENJGTI.otf",
+              "used_sha256": "0362ff4594bdbb892f29d18aaab77ec497d40556dcc12dd32521596f1b996859"
+            },
+            {
+              "filename": "ENSMJ.otf",
+              "used_sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+            },
+            {
+              "filename": "ENSMJI.otf",
+              "used_sha256": "6f63dc09433ea5cb856020e68e9e9a94ad847504487710c3769e67708eb5cf0b"
+            },
+            {
+              "filename": "FLMJ.otf",
+              "used_sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+            },
+            {
+              "filename": "FLSMJ.otf",
+              "used_sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+            },
+            {
+              "filename": "HCHGSMJ.otf",
+              "used_sha256": "8d52682a56cd0b4de05ebc3a2bb1a4a0e68a1698ba753d98a5093eff502434a0"
+            },
+            {
+              "filename": "HCHJSMJ.otf",
+              "used_sha256": "6647c0a4c03acffae76c3e83fca5c62258b0ca8dc3064de94f5fdaad88730a1e"
+            },
+            {
+              "filename": "HCSPSMJ.otf",
+              "used_sha256": "cb8167dc56a2c5024ce434e193a4b5826dc6fe52648ee87b824de6973f536cc0"
+            },
+            {
+              "filename": "HGGGT.otf",
+              "used_sha256": "da42e4819214f960b3561d4acf51571ad0c887f258e3dc034f5c2fae5c842a68"
+            },
+            {
+              "filename": "HGJGT.otf",
+              "used_sha256": "ef7def56521a7087f67a623245a7c9c9899dfdc07e4839ed1f0a89f56e847013"
+            },
+            {
+              "filename": "HGMJ.otf",
+              "used_sha256": "352fc08acc3b2c4970c518f98190e0de61f438ecb1c7cb6d55d28d1738a93287"
+            },
+            {
+              "filename": "HGSMJ.otf",
+              "used_sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+            },
+            {
+              "filename": "HJJGT.otf",
+              "used_sha256": "0f1e4ef8ecac061b874c51b6a6580ba6f3f19b4eab10212f33d70b6e942ccfb1"
+            },
+            {
+              "filename": "HJMJ.otf",
+              "used_sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+            },
+            {
+              "filename": "HJSMJ.otf",
+              "used_sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+            },
+            {
+              "filename": "HMEHL.otf",
+              "used_sha256": "4aa75dc359589ce6177b790cd347ab7caa9affb78ca74621d17d370a8f6bed52"
+            },
+            {
+              "filename": "HMEPO.otf",
+              "used_sha256": "3fb64d42c25d035b7b7cc3bb286b54ae265eceb49f9f713030a32129edf68385"
+            },
+            {
+              "filename": "HMKSM.otf",
+              "used_sha256": "99760ec20c65744bb9ae997b3b9f6b28ae4eebac7a80b202e24a32430537c33d"
+            },
+            {
+              "filename": "JPJGT.otf",
+              "used_sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+            },
+            {
+              "filename": "JPMJ.otf",
+              "used_sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+            },
+            {
+              "filename": "JPSMJ.otf",
+              "used_sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+            },
+            {
+              "filename": "SPJGT.otf",
+              "used_sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+            },
+            {
+              "filename": "SPMJ.otf",
+              "used_sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+            },
+            {
+              "filename": "SPSMJ.otf",
+              "used_sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+            },
+            {
+              "filename": "TETGRHG.otf",
+              "used_sha256": "51346f5f5cf82c7de4b8f0bd2ba6ff488cada811d98f110bc47f535ddbee2867"
+            },
+            {
+              "filename": "TETGRSP.otf",
+              "used_sha256": "4d1cee6065faf8306d01715349b6878982e7e4ecc809956be79a30d95185e8dd"
+            },
+            {
+              "filename": "TETGTHG.otf",
+              "used_sha256": "dd9e2e8b78787b70e5415e8a3637f0f2760e36dd595bb25b7286308eebfff9a3"
+            },
+            {
+              "filename": "TETGTHJ.otf",
+              "used_sha256": "99aebf558bfdd242862d96e348339b9a4fd341b8104e0197fa02104716d8fa27"
+            },
+            {
+              "filename": "TETGTJP.otf",
+              "used_sha256": "0ad13d050c4888b8b9e8d5cecb0215d5dfb52d6d5f842beac4d86999e0922631"
+            },
+            {
+              "filename": "TETGTJPV.otf",
+              "used_sha256": "7853ab58b7a8dfab3159e28b1ad8ab157fe534c2c5bcfdd2246a8a547bdac75c"
+            },
+            {
+              "filename": "USER.otf",
+              "used_sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+            }
+          ],
+          "declared_font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+          "effective_font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+          "typeface_receipt_sha256": [
+            "0aaf6f64caa06ac54ff2570eabc6eaab0f80b17d3758dddf6b15090ef3666aad",
+            "c64ce19e4a4a2b1cdd8950ff81f92b5aa4277b55d8c00a4ed8544c6eee7af2a6",
+            "3c2049417460346c1682704609b9a9fb42fe97ccd864230311adf7f6466cb745"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 9,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/outline-native.tsv",
+            "sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+          },
+          "visual_manifest_sha256": "478e04a98706825758fcb90951e86180f04a7e24d6f6a6663710df5d1ff9ec3c",
+          "font_set": "6ee58a17ad05fea2",
+          "supplied_programs": 43,
+          "approved_program_alternatives": [
+            {
+              "filename": "ENGGT.otf",
+              "used_sha256": "d4783b24266c1d24af76c4330801ed119bbda4221357f0170964964b7a3624c9"
+            },
+            {
+              "filename": "ENJGT.otf",
+              "used_sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+            },
+            {
+              "filename": "ENJGTI.otf",
+              "used_sha256": "0362ff4594bdbb892f29d18aaab77ec497d40556dcc12dd32521596f1b996859"
+            },
+            {
+              "filename": "ENSMJ.otf",
+              "used_sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+            },
+            {
+              "filename": "ENSMJI.otf",
+              "used_sha256": "6f63dc09433ea5cb856020e68e9e9a94ad847504487710c3769e67708eb5cf0b"
+            },
+            {
+              "filename": "FLMJ.otf",
+              "used_sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+            },
+            {
+              "filename": "FLSMJ.otf",
+              "used_sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+            },
+            {
+              "filename": "HCHGSMJ.otf",
+              "used_sha256": "8d52682a56cd0b4de05ebc3a2bb1a4a0e68a1698ba753d98a5093eff502434a0"
+            },
+            {
+              "filename": "HCHJSMJ.otf",
+              "used_sha256": "6647c0a4c03acffae76c3e83fca5c62258b0ca8dc3064de94f5fdaad88730a1e"
+            },
+            {
+              "filename": "HCSPSMJ.otf",
+              "used_sha256": "cb8167dc56a2c5024ce434e193a4b5826dc6fe52648ee87b824de6973f536cc0"
+            },
+            {
+              "filename": "HGGGT.otf",
+              "used_sha256": "da42e4819214f960b3561d4acf51571ad0c887f258e3dc034f5c2fae5c842a68"
+            },
+            {
+              "filename": "HGJGT.otf",
+              "used_sha256": "ef7def56521a7087f67a623245a7c9c9899dfdc07e4839ed1f0a89f56e847013"
+            },
+            {
+              "filename": "HGMJ.otf",
+              "used_sha256": "352fc08acc3b2c4970c518f98190e0de61f438ecb1c7cb6d55d28d1738a93287"
+            },
+            {
+              "filename": "HGSMJ.otf",
+              "used_sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+            },
+            {
+              "filename": "HJJGT.otf",
+              "used_sha256": "0f1e4ef8ecac061b874c51b6a6580ba6f3f19b4eab10212f33d70b6e942ccfb1"
+            },
+            {
+              "filename": "HJMJ.otf",
+              "used_sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+            },
+            {
+              "filename": "HJSMJ.otf",
+              "used_sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+            },
+            {
+              "filename": "HMEHL.otf",
+              "used_sha256": "4aa75dc359589ce6177b790cd347ab7caa9affb78ca74621d17d370a8f6bed52"
+            },
+            {
+              "filename": "HMEPO.otf",
+              "used_sha256": "3fb64d42c25d035b7b7cc3bb286b54ae265eceb49f9f713030a32129edf68385"
+            },
+            {
+              "filename": "HMKSM.otf",
+              "used_sha256": "99760ec20c65744bb9ae997b3b9f6b28ae4eebac7a80b202e24a32430537c33d"
+            },
+            {
+              "filename": "JPJGT.otf",
+              "used_sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+            },
+            {
+              "filename": "JPMJ.otf",
+              "used_sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+            },
+            {
+              "filename": "JPSMJ.otf",
+              "used_sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+            },
+            {
+              "filename": "SPJGT.otf",
+              "used_sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+            },
+            {
+              "filename": "SPMJ.otf",
+              "used_sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+            },
+            {
+              "filename": "SPSMJ.otf",
+              "used_sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+            },
+            {
+              "filename": "TETGRHG.otf",
+              "used_sha256": "51346f5f5cf82c7de4b8f0bd2ba6ff488cada811d98f110bc47f535ddbee2867"
+            },
+            {
+              "filename": "TETGRSP.otf",
+              "used_sha256": "4d1cee6065faf8306d01715349b6878982e7e4ecc809956be79a30d95185e8dd"
+            },
+            {
+              "filename": "TETGTHG.otf",
+              "used_sha256": "dd9e2e8b78787b70e5415e8a3637f0f2760e36dd595bb25b7286308eebfff9a3"
+            },
+            {
+              "filename": "TETGTHJ.otf",
+              "used_sha256": "99aebf558bfdd242862d96e348339b9a4fd341b8104e0197fa02104716d8fa27"
+            },
+            {
+              "filename": "TETGTJP.otf",
+              "used_sha256": "0ad13d050c4888b8b9e8d5cecb0215d5dfb52d6d5f842beac4d86999e0922631"
+            },
+            {
+              "filename": "TETGTJPV.otf",
+              "used_sha256": "7853ab58b7a8dfab3159e28b1ad8ab157fe534c2c5bcfdd2246a8a547bdac75c"
+            },
+            {
+              "filename": "USER.otf",
+              "used_sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+            }
+          ],
+          "declared_font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+          "effective_font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+          "typeface_receipt_sha256": [
+            "b79cfcb4ba7ab426f86da73094340ef0d26e81f8b50d79a30e92a1cc0d453613",
+            "da8fcf39540d53939942173f7dfca1bd85c260bed372e70c555bbc4ea7999837",
+            "c282c45d0e217b908f605f38223ae9ce8179e23a71690c6be48d4258b434ed56"
+          ],
+          "font_catalog_sha256": [
+            "55e1c27b418da644d7dc4d3190efa24893d3208c51319c0d8344c98d57d01d14",
+            "55e1c27b418da644d7dc4d3190efa24893d3208c51319c0d8344c98d57d01d14"
+          ]
+        }
+      }
+    },
+    {
+      "key": "issue8040-insert",
+      "source": {
+        "path": "samples/pr8040/exam-social-insert.hwp",
+        "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+        "bytes": 514560
+      },
+      "reference_pdf": {
+        "path": "pdf/pr8040/exam-social-insert-2020.pdf",
+        "sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74",
+        "bytes": 641866
+      },
+      "pages": 4,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 4,
+          "minimum": "99.99",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/issue8040-insert-native.tsv",
+            "sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+          },
+          "visual_manifest_sha256": "6d45fbfbb555107ca0a4a18f4961fdc1c8f25ad5ee747bbc29d700493b364190",
+          "font_set": "9d84d90c250997d7",
+          "supplied_programs": 47,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+          "effective_font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+          "typeface_receipt_sha256": [
+            "8560b3e4402af837059280cbd66bf2a5a0d24dd1af473b8939c29cd27363a3a8",
+            "1d09039739330a6366ffcc1312c8e9a71dfb052d52577a38b3b2801c9b1993de",
+            "547eb4e301bcd68e6757d5f0eeed11bce31940cbc40fd3ec13dc24279da9fa03"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 4,
+          "minimum": "99.99",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/issue8040-insert-native.tsv",
+            "sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+          },
+          "visual_manifest_sha256": "ee6c8d31dea08438eeeb6458d85f88560048c62d8532711a6fa48aefd2b25354",
+          "font_set": "c0dd8344461fd0e5",
+          "supplied_programs": 46,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "95bc17954e4a9366627ccc55fffde3d9aeecd57d147a9e1e5734f66f3a6002f4",
+            "5bacbbb01506bfd4f4d623d7914dd1be0007119b8eb805200dfe160f035724ad",
+            "41e111a3f3e14ea60a67397a8dfcd2631355d4b1718979e529151f45c484a74c"
+          ],
+          "font_catalog_sha256": [
+            "728d4a0d3c157499a1acf02028eb549a76a8b7e7c727f260f308fb80ec2055a7",
+            "728d4a0d3c157499a1acf02028eb549a76a8b7e7c727f260f308fb80ec2055a7"
+          ]
+        }
+      }
+    },
+    {
+      "key": "nested",
+      "source": {
+        "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+        "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+        "bytes": 51712
+      },
+      "reference_pdf": {
+        "path": "pdf/review-integration-20261026/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
+        "bytes": 625577
+      },
+      "pages": 17,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 17,
+          "minimum": "99.97",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/nested-native.tsv",
+            "sha256": "62314373d215227942902797888862aca683cfeffab1941387612722a32b3ecf"
+          },
+          "visual_manifest_sha256": "3821638fcefbbb2b46a726f39f789944ddc6c709a615cee1bbf23606f594bffb",
+          "font_set": "082bb886b86a6fd8",
+          "supplied_programs": 21,
+          "approved_program_alternatives": [
+            {
+              "filename": "H2MJRE.TTF",
+              "used_sha256": "2fda1cc69297fe605ee8804984d26666c2543b0ec22b8f50031123a18d81924e"
+            }
+          ],
+          "declared_font_environment_sha256": "e038a1dc0793cdc43a40eeaeefe83d72baf5f92448a4fb4b98b523f729bb6159",
+          "effective_font_environment_sha256": "e038a1dc0793cdc43a40eeaeefe83d72baf5f92448a4fb4b98b523f729bb6159",
+          "typeface_receipt_sha256": [
+            "94c5cff5df68b320aa53a7460f37dfca0466bbd76d4b8f508339839c6014ca12",
+            "0e83c9f9337443d839cff59c6522a41b96ac69c7cedea6ed6d7dda701f8a7d5f",
+            "fc2cd43bd2fef7936ad7a71fd2e15e9ba06546635a7c567629adc99d3a457496"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 17,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/nested-wasm.tsv",
+            "sha256": "ecb048af51ad821884726d567a4f747feb05a3965bf51b2f49b9777e953ed0d1"
+          },
+          "visual_manifest_sha256": "106d0f4a848c4f947abf14122e485a7b584d865ba0220ef0a4098d506c107031",
+          "font_set": "082bb886b86a6fd8",
+          "supplied_programs": 21,
+          "approved_program_alternatives": [
+            {
+              "filename": "H2MJRE.TTF",
+              "used_sha256": "2fda1cc69297fe605ee8804984d26666c2543b0ec22b8f50031123a18d81924e"
+            }
+          ],
+          "declared_font_environment_sha256": "ddafdbf48b5ca98cd18bbe18fedb0a8df5da7a1fb1dbf7aa2b9ac08feb0436d2",
+          "effective_font_environment_sha256": "ddafdbf48b5ca98cd18bbe18fedb0a8df5da7a1fb1dbf7aa2b9ac08feb0436d2",
+          "typeface_receipt_sha256": [
+            "afb539e5c0030a1674cfc8e881ee390c58b2889a0f07389601c06889082ae63c",
+            "28194a53b8b0429ed8852fd89582ef02fb5e685aded00585ca3ce401bc222ff2",
+            "4587feb916556e4136f0f50ff84047b39fd5d366f838a932d386895ddc25c0f8"
+          ],
+          "font_catalog_sha256": [
+            "a5c80ee9dc88f93535858eb1d6e8e1281a55bd35c49e965b181e3b6827626f01",
+            "a5c80ee9dc88f93535858eb1d6e8e1281a55bd35c49e965b181e3b6827626f01"
+          ]
+        }
+      }
+    },
+    {
+      "key": "sample16-hwp2024",
+      "source": {
+        "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+        "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+        "bytes": 3044864
+      },
+      "reference_pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf",
+        "sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+        "bytes": 2234015
+      },
+      "pages": 64,
+      "compat": "2024",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 6,
+          "font_set": "89ef2bbf36b53b41"
+        },
+        "wasm": {
+          "status": "required_font_programs_unavailable",
+          "missing_files": 6,
+          "font_set": "89ef2bbf36b53b41"
+        }
+      }
+    },
+    {
+      "key": "handbook-hwpx",
+      "source": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+        "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+        "bytes": 13639865
+      },
+      "reference_pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+        "sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+        "bytes": 4692840
+      },
+      "pages": 383,
+      "compat": "2024",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 383,
+          "minimum": "99.97",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/handbook-hwp-native.tsv",
+            "sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+          },
+          "visual_manifest_sha256": "fda6e32a7a537b45eba8e4ba030295e3cd204bf1e265b1f1e22d63833bcce523",
+          "font_set": "a93b1d9fa44c8080",
+          "supplied_programs": 48,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+          "effective_font_environment_sha256": "250db2e022be15ec85e50d5969961c6dfa9d034c90b0cc732f4b601b96793ccb",
+          "typeface_receipt_sha256": [
+            "314afb2e90619326327ac35f87db60fcc704e206334f2dd609bceb0cfd00a083",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "78cbf59b5bb01c929233480a1c69eea91edca458f6f3a6beb7d91622a2bb4100",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "25231771c7eff18a14560e8498037019e68a045897ed9ae24327d47c958e6bbd",
+            "5bec7b4b2770a3a71f6ff0f33d77d1780a786aff47ed26bb83314842f9e70d92",
+            "5bec7b4b2770a3a71f6ff0f33d77d1780a786aff47ed26bb83314842f9e70d92"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 383,
+          "minimum": "99.96",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/handbook-hwp-wasm.tsv",
+            "sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+          },
+          "visual_manifest_sha256": "ce674f491f9a973870b0a0bd34ea09625593407225c83c437df614743b2d717a",
+          "font_set": "3f276ef6e0f8d9c2",
+          "supplied_programs": 50,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+          "effective_font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+          "typeface_receipt_sha256": [
+            "0c3c90dd9cf2285cd32b58cacd04ec2a8fc37ccf127b42e1f0e85777840c03b8",
+            "c5223fac1416885c0d8a00c23698f0be9c8116efc6bcf4ed19160be53fe9930f",
+            "7b5e4c0fbb08d3cff3b1273c704f43c71245b67180260bccc76913f877eb0d2f",
+            "1f0aea50cfd1c0f8119b18667731fb50722b28bcbc33283e0628463986b0b3c1",
+            "191fce02bb82440d87c5ddb8b3f4054ca6ff98f43eafd9bfe132cdf77211bd8c",
+            "896ccbcef200b7193a8f1cf137317609e05bb01a72ccf9557e4c2ebb6df0d5f8",
+            "d5bc44deaf1f90586d8eb7e767710df429c176a66e5f53bf23184e4215372dcb",
+            "c6e6921f3ed8e21df7dd685d1c4ad3faa737ce7fc72f189cee29fde6ec35fa2a"
+          ],
+          "font_catalog_sha256": [
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd",
+            "4e3623b2e67be8ab1a4b6509d29cf4630a7933891ae0935ccbcfec7b935fa6bd"
+          ]
+        }
+      }
+    },
+    {
+      "key": "issue7905",
+      "source": {
+        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+        "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+        "bytes": 140149
+      },
+      "reference_pdf": {
+        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law_hancom2018_print.pdf",
+        "sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
+        "bytes": 287952
+      },
+      "pages": 6,
+      "compat": "2024",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 6,
+          "minimum": "98.86",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/issue7905-native.tsv",
+            "sha256": "f6879a02ba8764cd58d12fdc6514c1336bcc5dbd3c22631bf0e6aa85f72fa893"
+          },
+          "visual_manifest_sha256": "48c8888532042fb261e9353d93e5539afb377bc7c22dc36eac2770696e770d76",
+          "font_set": "6b96f4f1f8938e65",
+          "supplied_programs": 27,
+          "approved_program_alternatives": [
+            {
+              "filename": "ENGGT.otf",
+              "used_sha256": "d4783b24266c1d24af76c4330801ed119bbda4221357f0170964964b7a3624c9"
+            },
+            {
+              "filename": "ENJGT.otf",
+              "used_sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+            },
+            {
+              "filename": "ENSMJ.otf",
+              "used_sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+            },
+            {
+              "filename": "FLSMJ.otf",
+              "used_sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+            },
+            {
+              "filename": "HGGGT.otf",
+              "used_sha256": "da42e4819214f960b3561d4acf51571ad0c887f258e3dc034f5c2fae5c842a68"
+            },
+            {
+              "filename": "HGSMJ.otf",
+              "used_sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+            },
+            {
+              "filename": "HJJGT.otf",
+              "used_sha256": "0f1e4ef8ecac061b874c51b6a6580ba6f3f19b4eab10212f33d70b6e942ccfb1"
+            },
+            {
+              "filename": "HJSMJ.otf",
+              "used_sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+            },
+            {
+              "filename": "JPJGT.otf",
+              "used_sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+            },
+            {
+              "filename": "JPSMJ.otf",
+              "used_sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+            },
+            {
+              "filename": "SPJGT.otf",
+              "used_sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+            },
+            {
+              "filename": "SPSMJ.otf",
+              "used_sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+            }
+          ],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "34478337d5aedb62b02360e0615951c26716e18444bb9f9a28ab58f696e88027",
+            "f83edd83245ccdff99d267b68a136c5cef57f9c12b8c865781442005f2052297",
+            "15e3bfb7bc5c195b03a6e3ae9d1699fbd1a7ffea90cb7145d2a1edb245479b20"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 6,
+          "minimum": "98.86",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/issue7905-wasm.tsv",
+            "sha256": "2bffc1537a24f58a1447d9211be6c987290b133882b6336c97ac762d6a222c56"
+          },
+          "visual_manifest_sha256": "d616c713142811df9589298723ef65b1430c0c8fd1c0129ca97f398422a699e8",
+          "font_set": "6b96f4f1f8938e65",
+          "supplied_programs": 27,
+          "approved_program_alternatives": [
+            {
+              "filename": "ENGGT.otf",
+              "used_sha256": "d4783b24266c1d24af76c4330801ed119bbda4221357f0170964964b7a3624c9"
+            },
+            {
+              "filename": "ENJGT.otf",
+              "used_sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+            },
+            {
+              "filename": "ENSMJ.otf",
+              "used_sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+            },
+            {
+              "filename": "FLSMJ.otf",
+              "used_sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+            },
+            {
+              "filename": "HGGGT.otf",
+              "used_sha256": "da42e4819214f960b3561d4acf51571ad0c887f258e3dc034f5c2fae5c842a68"
+            },
+            {
+              "filename": "HGSMJ.otf",
+              "used_sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+            },
+            {
+              "filename": "HJJGT.otf",
+              "used_sha256": "0f1e4ef8ecac061b874c51b6a6580ba6f3f19b4eab10212f33d70b6e942ccfb1"
+            },
+            {
+              "filename": "HJSMJ.otf",
+              "used_sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+            },
+            {
+              "filename": "JPJGT.otf",
+              "used_sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+            },
+            {
+              "filename": "JPSMJ.otf",
+              "used_sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+            },
+            {
+              "filename": "SPJGT.otf",
+              "used_sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+            },
+            {
+              "filename": "SPSMJ.otf",
+              "used_sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+            }
+          ],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "6b94bb18ca3b2e308bc6fea33323631592c7ba83d0b62edd9909f3683baff4a1",
+            "1e756d4dd7448e05933c12628f4a8d0073a593b9779850f775e9d8fbbac46edd",
+            "cf0e267555056fb12ebc3a05c51b3ea407ec27cde02a4f43774e9f7643f8845b"
+          ],
+          "font_catalog_sha256": [
+            "a6ac6da2b3e9c97c1bedb5e5d1c961ee3f15ecb012e310e7d73562dfbbba1bcc",
+            "a6ac6da2b3e9c97c1bedb5e5d1c961ee3f15ecb012e310e7d73562dfbbba1bcc"
+          ]
+        }
+      }
+    },
+    {
+      "key": "sample10",
+      "source": {
+        "path": "samples/hwp3-sample10.hwp",
+        "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+        "bytes": 945360
+      },
+      "reference_pdf": {
+        "path": "pdf/issue8371/hwp3-sample10-2020.pdf",
+        "sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+        "bytes": 96185197
+      },
+      "pages": 763,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 763,
+          "minimum": "99.57",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/verification/protected-font-supply/records/sample10-native-split-font-after.tsv",
+            "sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f"
+          },
+          "visual_manifest_sha256": "8b01e2452034d3a275a52991073445bd9d83c96c7381911cc4ef999045ff732d",
+          "font_set": "02bb97e32582b62b",
+          "supplied_programs": 81,
+          "approved_program_alternatives": [
+            {
+              "filename": "cour.ttf",
+              "used_sha256": "93c3ff526c19d03496c01c6a1bfd1031f97af021a13e859a89dfc717a0b6b6ec"
+            },
+            {
+              "filename": "courbd.ttf",
+              "used_sha256": "716c08d704f154870bd9fb78b185d0b644912301dfa9c9e6daf45bdb4832a299"
+            },
+            {
+              "filename": "courbi.ttf",
+              "used_sha256": "8fdb188252a2db0f020c89831bddb61cadfe290c3616fe534479b4d3b10d09c1"
+            },
+            {
+              "filename": "couri.ttf",
+              "used_sha256": "5861588608d3a3775d921a7e4acb8362b21630c6b63718bc68adb7137ce53beb"
+            },
+            {
+              "filename": "times.ttf",
+              "used_sha256": "2cff2a03d8034801979dd6d16f09b9a825c3d710fcf068f2ebfbf0e1425c87cf"
+            },
+            {
+              "filename": "timesbd.ttf",
+              "used_sha256": "621b4a765fef5d255d19530f4bf936104c6519f2e232a0eef1923474e5b9cf22"
+            },
+            {
+              "filename": "timesbi.ttf",
+              "used_sha256": "2852329a38acf9252504669d9c23d5e88366cf77e8209d508f5e7198639648ea"
+            },
+            {
+              "filename": "timesi.ttf",
+              "used_sha256": "3a1c2bc8528bfa432e0414d4ec69bf5813563c474e16a9ad0f57ca262f8d24a2"
+            },
+            {
+              "filename": "arial.ttf",
+              "used_sha256": "c9b76220a5be42ead4733611e417cd65c5fd8aeaa33eb56576ac378a37d130a1"
+            },
+            {
+              "filename": "arialbd.ttf",
+              "used_sha256": "766f06ac8761f82f25d032a220e89438f6064591af9915061f20b949efdedf69"
+            },
+            {
+              "filename": "arialbi.ttf",
+              "used_sha256": "e432c1b3568bd207e30e3d52d41e6431ea53a679eb52dd79b1a36aa6a4f3b994"
+            },
+            {
+              "filename": "ariali.ttf",
+              "used_sha256": "79a5742b865cf06891d4ae43e42cac0e5169c7b7b06b5b3c24ef8e0966d27b62"
+            }
+          ],
+          "declared_font_environment_sha256": "871dd1f459d1a847c70e39781f25cbd0409a89d68f2d628e0282dcac8dcce8d6",
+          "effective_font_environment_sha256": "871dd1f459d1a847c70e39781f25cbd0409a89d68f2d628e0282dcac8dcce8d6",
+          "typeface_receipt_sha256": [
+            "5ab71e4a0c5c70d79e3e31e5ece07135113337469e3cc5d520e1440370f5e277",
+            "f39f18982c1d988b08150a07fa4b2c172c69316808c1d07d1f21a00f9d704b2b",
+            "0de204c9a8a4e9f3816d5b43b99266707b03beb3de72de3ef0f0eb9cff1b5cb7",
+            "69cca3ed5569865d3d1b6eba87fa9cb8652b6353d7f486bdb3a15031eaadec32",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "69cca3ed5569865d3d1b6eba87fa9cb8652b6353d7f486bdb3a15031eaadec32",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "e1e827c71bd7ad6a00d13bb65cb7a9d4b11246cdcf1f787228001590d2520b76",
+            "33e6803d52e5c4b6d3b9dbbc7a5f07b1c90976caf354030ed00ef19c38c0b302",
+            "d8aa8bc1b514afb82e20234d9029a6655039622cb95014fab57a57a63f41e38d",
+            "d8aa8bc1b514afb82e20234d9029a6655039622cb95014fab57a57a63f41e38d"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 763,
+          "minimum": "99.57",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/sample10-wasm.tsv",
+            "sha256": "a6662096d4b2222b6d29a36e547c5842bf25120b8b199149883635f348030bad"
+          },
+          "visual_manifest_sha256": "e9173da9d95bb07a4c5b4c064ded4c6184a092286515d1116e56f6ab751cabbc",
+          "font_set": "7b5a9d80a5ed9665",
+          "supplied_programs": 66,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "f8c50f8c6143442d555fe3b57c7a959fc1c1ace07719aae4b2730aedf1b85474",
+            "c224e3a094c704395c21251338ff42634c8dc3b187a8f4ac17ce0f8a6189bac6",
+            "42f7ecd7d8e469e65a1bbd69adb08168da063dcb4b7d82fdf41619906c878af6",
+            "f2106e1bb35b585c99af6c482f2ef9beb43ee7ec5904ede4bb31576ace08f9dd",
+            "fdc007bcdd601fdd997ce574b2d2cbd773713461dfb0731e8de68a932ea475be",
+            "61905dfd6f7ee36d489bbbd43a234d3fce7053a64f8289c44611b9cf9f884a42",
+            "bb0956a3ff3bea5bc3f5d1bead59c7d0a0ddbda2017545570263a24f2e98eb7f",
+            "aa4aef51c9e2ce8bb54eac5fc4d702abaf6b1aef88aecf32afbc0da9635a578a",
+            "914bd037fdb97dda58db1d1ac41d2b73dd5404ae5e209ef6afb8d049bb7b9718",
+            "f0f044b1556d0ba3bb20fb018f36b32dab1ece0a7dad587db4ab7b3b98558799",
+            "cb02b9c8ac38ca5fc99608ac575da44659c99252ad3351c9bc21b48b8ead5e80",
+            "b920a1831738bf8c6ac81a8bbef111bbacc5eca8f8b0ecc1c9b4fa27de3c9637",
+            "e7182457e1c40bbb1fb2a943219e8f362d398e205a58bbee6f0fd3b539343395",
+            "e310aba5d1fa2e4a2c6a8b757729ce0a54ae1a29645b1435624cd1114b1c4a78"
+          ],
+          "font_catalog_sha256": [
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2",
+            "7d3596adce8968201730c3bb2b25d22df287eb4e654ddf74987cc9bedc4a44c2"
+          ]
+        }
+      }
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "source": {
+        "path": "samples/pr8040/exam-social-insert-delete.hwp",
+        "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+        "bytes": 514560
+      },
+      "reference_pdf": {
+        "path": "pdf/pr8040/exam-social-insert-delete-2020.pdf",
+        "sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d",
+        "bytes": 641867
+      },
+      "pages": 4,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 4,
+          "minimum": "99.99",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/issue8040-insert-native.tsv",
+            "sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+          },
+          "visual_manifest_sha256": "53721774ff9ba7fa00f90b87b25da505b9c7f7bbfabf0b1574fd14032d268137",
+          "font_set": "9d84d90c250997d7",
+          "supplied_programs": 47,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+          "effective_font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+          "typeface_receipt_sha256": [
+            "cdc91a032eace171c1d58178088a0bea7820da571157f15348b78c313adaa4cb",
+            "f8dddbbeaa34588a56ca9f09e765112d198862adbcfa0461b46fb6dc505f5304",
+            "71378987c1e616e9b63ee653eeec12fd35166e8cb1d8092aaf3e3e64111cbd7c"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 4,
+          "minimum": "99.99",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/issue8040-insert-native.tsv",
+            "sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+          },
+          "visual_manifest_sha256": "a6ba7fc618a912439d4ee0ed5c1f77dfc367a7dcf32d9b6c71ce70e3e713e6d7",
+          "font_set": "c0dd8344461fd0e5",
+          "supplied_programs": 46,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "95bc17954e4a9366627ccc55fffde3d9aeecd57d147a9e1e5734f66f3a6002f4",
+            "f6e7db5582b70a47675a52e29e06d25c33e3aa2aab81f3b6e7c74d83a1fe975b",
+            "862388c763fb9d1de4a2f651be87d140983ace915dddd599b47185a82e7ab034"
+          ],
+          "font_catalog_sha256": [
+            "728d4a0d3c157499a1acf02028eb549a76a8b7e7c727f260f308fb80ec2055a7",
+            "728d4a0d3c157499a1acf02028eb549a76a8b7e7c727f260f308fb80ec2055a7"
+          ]
+        }
+      }
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "source": {
+        "path": "samples/pic-crop-01.hwp",
+        "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+        "bytes": 131072
+      },
+      "reference_pdf": {
+        "path": "pdf/pic-crop-01-2022.pdf",
+        "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+        "bytes": 19211
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "53a87dcad0459a8e25ccb025ebe89b69fe828be58b6bdc9f2af586755d5922fb",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": "5fbcf3e65349c804ee9da2ec15c402501c0418c2cd8632d35a4506224eba46c5",
+          "typeface_receipt_sha256": [
+            "402f7d3514ebbac7e76bd6954c5eca96ab9d36782fc11431f850542a19640e85"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "b8d63c2e2303414ceaefd2524e1bd7ef89c5939e7b62ce3dd228fd53c0c5ee32",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "2b676cb7abc3eaa3c7accae6edae452923937c42c8a69a8eb9e50846287bc30d",
+            "f6808c922a71d322c46fa636b3622a736b859c75c82083154c8620036a666f7b"
+          ],
+          "font_catalog_sha256": [
+            "99a6a1d8ca32cb4e412bcd7aacbb44ce9cb69c8d6e4d717a593ac041946742a6"
+          ]
+        }
+      }
+    },
+    {
+      "key": "seo-shape-group-02",
+      "source": {
+        "path": "samples/shape-group-02.hwp",
+        "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+        "bytes": 16384
+      },
+      "reference_pdf": {
+        "path": "pdf/shape-group-02-hwp-2020.pdf",
+        "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+        "bytes": 89651
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "d92ae4b83172a92ba4e4a7e9c2d538a6d980b3d99b801568aa63c8ef00cc5920",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": "5fbcf3e65349c804ee9da2ec15c402501c0418c2cd8632d35a4506224eba46c5",
+          "typeface_receipt_sha256": [
+            "a627c262506a76bcf0dfd16cffbb94c8be3f6191018a4245cc65398642a48a05"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "7bb4df1a73d2b73c585e04e0938afd7130fd5bd15cdc118cf5253cac4ad9bdcb",
+          "font_set": "3014401338c0270b",
+          "supplied_programs": 1,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "8fb77ed73a7dda366636dbd3d297f82197437a1909a0b0f0b1254b8388a5da85",
+            "da1f9f73fcfefec0ec63ec2a1295ed01813cd082ff5c38c8c8387930f3770bba"
+          ],
+          "font_catalog_sha256": [
+            "99a6a1d8ca32cb4e412bcd7aacbb44ce9cb69c8d6e4d717a593ac041946742a6"
+          ]
+        }
+      }
+    },
+    {
+      "key": "chemical",
+      "source": {
+        "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+        "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+        "bytes": 193536
+      },
+      "reference_pdf": {
+        "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+        "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+        "bytes": 1226700
+      },
+      "pages": 103,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 103,
+          "minimum": "99.65",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/verification/protected-font-supply/records/chemical-native-split-font-after.tsv",
+            "sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+          },
+          "visual_manifest_sha256": "f9dfb7ca13a99fc82c95f08b5a84a9ce30c643ca987e7b3c0d24d61688426afc",
+          "font_set": "a6013c2b14ec49cd",
+          "supplied_programs": 52,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "7391597ca1d06bfca8c36141f290fc8f744e9ec2d532fd7443dd7659b7f81ca2",
+          "effective_font_environment_sha256": "7391597ca1d06bfca8c36141f290fc8f744e9ec2d532fd7443dd7659b7f81ca2",
+          "typeface_receipt_sha256": [
+            "dae127ef4e5a7c400772e24e2c7a3ecb7dc94a09e0e773b565b08f4d143af39c",
+            "5150f711ecc35e2cdf6b3980d2c7a20ac5c482367c9d30d396275c7ab87ae355",
+            "ec9dabc26b39917b051d5f55577d0c67df74b66641ac97b0479d4ac4a628dfb2",
+            "dbd29d29af432307d95dcd853154605881b55846d85ca7a253c6be97d9644a78",
+            "cf35944c6245df9b1ed65d7065b3d467d1fd6e9dfbf8f1d8170a9db9c976a3fb"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 103,
+          "minimum": "99.65",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/verification/protected-font-supply/records/chemical-native-split-font-after.tsv",
+            "sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+          },
+          "visual_manifest_sha256": "6917b18ea7c3f4743a2223394a3e0cf5846f25667e7b068863d0ca1e765b4a06",
+          "font_set": "a6013c2b14ec49cd",
+          "supplied_programs": 52,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "8730fc96a15984bd784334225eaf01b9ea38731b1dd96fbd0717c628eb7d9708",
+          "effective_font_environment_sha256": "8730fc96a15984bd784334225eaf01b9ea38731b1dd96fbd0717c628eb7d9708",
+          "typeface_receipt_sha256": [
+            "65e7c388d086cd4ce9becf457b79f5205de0129ff4ccd6b99fa4f4a5247388c1",
+            "63c220717ad36b20eeafafcaa4eee46edf03e39f0ac510441186e9ba5abcac51",
+            "fc217822314f0dc8c8b7aff6412abdb77d191f44586a90ea88d7bb6dc07a87c0",
+            "8e988e59510de5acb3b497773c3f08a3bce9d43dd01da6bf1c4dde599f21043c"
+          ],
+          "font_catalog_sha256": [
+            "71984acc018ac58c4a00eaf533a101d4cb8404b51e083187270ff2e385e19395",
+            "71984acc018ac58c4a00eaf533a101d4cb8404b51e083187270ff2e385e19395",
+            "71984acc018ac58c4a00eaf533a101d4cb8404b51e083187270ff2e385e19395"
+          ]
+        }
+      }
+    },
+    {
+      "key": "spec13",
+      "source": {
+        "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+        "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+        "bytes": 342528
+      },
+      "reference_pdf": {
+        "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+        "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+        "bytes": 830986
+      },
+      "pages": 71,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 71,
+          "minimum": "99.92",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/spec13-native.tsv",
+            "sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+          },
+          "visual_manifest_sha256": "7e9ef18dab0c3e1133f24ff02ee6d564953e7b3f9eb0044d207be52441599755",
+          "font_set": "804451b9faaa3995",
+          "supplied_programs": 14,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": "e4764d4c95b65187d013d1848231cbf7770b8767b88ad2a830d49b4cc1f8f4b3",
+          "typeface_receipt_sha256": [
+            "bb28dc2b89642fb0be77a35a2b625ba14e796c3c00c59e08a80223d59b09a4e6",
+            "28b0dcf0f469da394d8dd1b9087c4cf2c8539515ca980b7fa81cf07952b64fe3",
+            "28b0dcf0f469da394d8dd1b9087c4cf2c8539515ca980b7fa81cf07952b64fe3",
+            "0f9a0ccb635929d61da975795f95a91cc6a4ebc3a6eeb58d633a158b80820153",
+            "0f9a0ccb635929d61da975795f95a91cc6a4ebc3a6eeb58d633a158b80820153"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 71,
+          "minimum": "99.92",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/spec13-native.tsv",
+            "sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+          },
+          "visual_manifest_sha256": "547f21562082e0c567f6c39818bd8786429145e17ac77404be25b8560e8e1397",
+          "font_set": "3e9ac095df771f70",
+          "supplied_programs": 15,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "2755c86f9e5056bbb8a33bdf67ac20403b79ffa4922c0b7e7dbb18950740e066",
+            "ea9b9298a9bb40c3cf91335cfb997808562a7b90dfdbb9c1496b0b8be69fcd14",
+            "9655b58822fc879b9713b2d58d3a480fe7c8eeb4035688986851bd08c946a48a",
+            "b67f0ad41cf1c3a041a4bbc5a9645af328f0b72e8937eca4accc9fabfa513454"
+          ],
+          "font_catalog_sha256": [
+            "d195a67d45400734fc40a2105d7b42132a513103c5c42c46e834d63499483aff",
+            "d195a67d45400734fc40a2105d7b42132a513103c5c42c46e834d63499483aff",
+            "d195a67d45400734fc40a2105d7b42132a513103c5c42c46e834d63499483aff"
+          ]
+        }
+      }
+    },
+    {
+      "key": "outline-demo",
+      "source": {
+        "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+        "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+        "bytes": 8468
+      },
+      "reference_pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_panel_demo-2020.pdf",
+        "sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+        "bytes": 31954
+      },
+      "pages": 3,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 3,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/outline-demo-native.tsv",
+            "sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+          },
+          "visual_manifest_sha256": "bdf3c6dc7aa5552c2e60cc74b0e5dd91550ec91b9921cfed3f9950ee3e9e52b1",
+          "font_set": "96a7ab88a27a4c87",
+          "supplied_programs": 10,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "9fb7c9ca723ebea3b8f12d5d04befdc612c8516c7066d449e16fd117e519139a",
+            "9fb7c9ca723ebea3b8f12d5d04befdc612c8516c7066d449e16fd117e519139a",
+            "9fb7c9ca723ebea3b8f12d5d04befdc612c8516c7066d449e16fd117e519139a"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 3,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/outline-demo-native.tsv",
+            "sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+          },
+          "visual_manifest_sha256": "296049dbe12cee5eb03f40fc8708db66c9b54104e2f81808a39052d431314f92",
+          "font_set": "96a7ab88a27a4c87",
+          "supplied_programs": 10,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "a224960067ac4abae2b48a0f4ba548d97c2b214ff766e6f8554767ee23e96bb4",
+            "c4206efe6241b324e7f9266a4ff61c88d7bc5e620f18a9776e2569d800e72926",
+            "9f50a0796ae6979a2b9c4cf75d18c112b5d37ecff5b18f4caffdc2a0e485608e"
+          ],
+          "font_catalog_sha256": [
+            "491bf2313d5035aa7504a60fecd7a83ba1abc7acb218185adba90fa411c13227",
+            "491bf2313d5035aa7504a60fecd7a83ba1abc7acb218185adba90fa411c13227"
+          ]
+        }
+      }
+    },
+    {
+      "key": "decree",
+      "source": {
+        "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+        "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+        "bytes": 576512
+      },
+      "reference_pdf": {
+        "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+        "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+        "bytes": 745736
+      },
+      "pages": 74,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 74,
+          "minimum": "97.20",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/decree-native.tsv",
+            "sha256": "6f94cc7b337035dbac20aa7f9992ea14f2797e24e44ad0e947948e08f356385c"
+          },
+          "visual_manifest_sha256": "34b2e369497ff5299712cec419646766bc3f2e1b37b8d801c6452d463294aff6",
+          "font_set": "27aec091ebd6fdd0",
+          "supplied_programs": 7,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "751a9c20401b9da40d711240848035806055b7dcd4830e9339d9801fb6031fcf",
+          "effective_font_environment_sha256": "e6a974c6fdd314e1ced135377eed8fcad04ae271753efa14fee58840dcdc3472",
+          "typeface_receipt_sha256": [
+            "1974dbdc492e637c62ca61b05160cc61e69a515fc3f727367721495253b19c96",
+            "1a457d7bdfb1bda501435f776a5183dd00617839581223e9bacef59bf41ab777",
+            "f343e3b65375da3ae307e6d7948de6ca5335decd09d41b8274c9a7c44411c5e3",
+            "6137e54ada3dc6de5c3e264a34df4846f42b37809510cdb2a022bceb037bcecd",
+            "127b11e55ce024d13e55a1584264fd050a3772dc8af0e60cfbd6ef9e1be681d3"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 74,
+          "minimum": "99.91",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/decree-wasm.tsv",
+            "sha256": "a9c8ac82ffbb65c9aaa89d1ef909c58ae4bad7e382fdb75949f2047ceadad252"
+          },
+          "visual_manifest_sha256": "da71ed8ead1771a07471ac29e742a68317b3ccfe4441f4bfe48c341474f485d9",
+          "font_set": "191e97d57b9f25f9",
+          "supplied_programs": 11,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": "72fa35c7fbb75863be3403be92c5552a00c5227418ff406ad61f833084cda110",
+          "effective_font_environment_sha256": "72fa35c7fbb75863be3403be92c5552a00c5227418ff406ad61f833084cda110",
+          "typeface_receipt_sha256": [
+            "ff074e9cc0e3b509e6f7113111b9d896aa91d5cc9b9942ac176670699d626e32",
+            "c8aa5017894ff13460b24209e1a651088fa76087ba7b9bad426f099397dea011",
+            "bdea03feeb2151c2f88313a3553c2938d266919dc3259a40732f609a5f169c5f",
+            "534051f9820916aa6ec6ced11cc274beb0446f6b12a42f7dd06410f6fcef537e"
+          ],
+          "font_catalog_sha256": [
+            "9e0cbf2ef386de21e589169cdbd9aa92fce1c477344583e74785f37cb688eb0d",
+            "9e0cbf2ef386de21e589169cdbd9aa92fce1c477344583e74785f37cb688eb0d",
+            "9e0cbf2ef386de21e589169cdbd9aa92fce1c477344583e74785f37cb688eb0d"
+          ]
+        }
+      }
+    },
+    {
+      "key": "outline-minimal",
+      "source": {
+        "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+        "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+        "bytes": 7755
+      },
+      "reference_pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+        "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+        "bytes": 14962
+      },
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "backends": {
+        "native": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "e8ebf651c6f7944685b49ba84939057eb77ee050e07f3bca0d2be69f0d95e7cc",
+          "font_set": "96a7ab88a27a4c87",
+          "supplied_programs": 10,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "260151a4ed5916a9ee7da4411c8c5d422a268ad49d5ab6b0a3785a3b4c026a18"
+          ]
+        },
+        "wasm": {
+          "status": "measured",
+          "pages": 1,
+          "minimum": "100.00",
+          "below_floor_pages": 0,
+          "tsv": {
+            "path": "mydocs/pr/assets/issue_9732/protection/seo-body-list-typed-native.tsv",
+            "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+          },
+          "visual_manifest_sha256": "098f350b0311562001fda3cbd95a4c57fd066a808c4eb3442eb00e628095f22c",
+          "font_set": "96a7ab88a27a4c87",
+          "supplied_programs": 10,
+          "approved_program_alternatives": [],
+          "declared_font_environment_sha256": null,
+          "effective_font_environment_sha256": null,
+          "typeface_receipt_sha256": [
+            "c0a781aae0df5775dc10d2329c505f19556135c3db134af9d7a9a03d36360490",
+            "b208b7b0417381a297a2cf7cb81c41fdaeb9be9d79f231a86d2426b2f505cd81"
+          ],
+          "font_catalog_sha256": [
+            "491bf2313d5035aa7504a60fecd7a83ba1abc7acb218185adba90fa411c13227"
+          ]
+        }
+      }
+    }
+  ]
+}

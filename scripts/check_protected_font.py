@@ -13,10 +13,17 @@ def accepted_hashes(required, pairs):
     return [required]
 
 
-def supply_hashes(manifest, required, document=None):
+def supply_hashes(manifest, required, document=None, profile=None):
     excluded = set(manifest.get("excluded_sha256", []))
     if required in excluded:
         return []
+    if profile is not None:
+        # Profile evidence applies to the exact programs supplied during the measurement.
+        selected = (document or {}).get("verification_profiles", {}).get(profile)
+        if selected is None:
+            return []
+        files = manifest["font_sets"][selected["font_set"]]["files"]
+        return [required] if any(entry["sha256"] == required for entry in files) else []
     pairs = manifest.get("accepted_sha256_pairs", {})
     groups = manifest["font_sets"].values()
     if document is not None:
@@ -44,12 +51,15 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--document", choices=documents, metavar="KEY", help="문서별 공급 조건을 적용할 문서 key")
+    parser.add_argument("--profile", help="문서에 등록한 검증용 글꼴 공급 조건")
     parser.add_argument("required_sha256", help="문서별 font_set에 기록된 SHA-256")
     parser.add_argument("file", type=Path, help="공급할 로컬 글꼴 파일")
     args = parser.parse_args()
 
     required = args.required_sha256.lower()
-    allowed = supply_hashes(manifest, required, documents.get(args.document))
+    if args.profile and not args.document:
+        parser.error("--profile 사용 시 --document를 지정하세요.")
+    allowed = supply_hashes(manifest, required, documents.get(args.document), args.profile)
     if not allowed:
         parser.error(f"공급 목록에 없는 SHA-256: {required}")
     checksum = hashlib.sha256()
