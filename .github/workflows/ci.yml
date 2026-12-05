@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    branches: [main, devel]
+    branches: [task/9913-wasm-cache-base]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths-ignore:
       # samples는 required Build & Test를 발행해야 하므로 preflight에서
@@ -1739,9 +1739,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-bench9913-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-
+            ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-bench9913-
 
       - name: Build fresh WASM package for frontend gates
         if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
@@ -1753,11 +1753,16 @@ jobs:
         if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
         run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/frontend-canvas-build
 
+      - name: Record optimized WASM artifacts
+        if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
+        run: sha256sum pkg/rhwp.js pkg/rhwp_bg.wasm
+
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ github.event_name != 'workflow_dispatch' && 'npm' || '' }}
           cache-dependency-path: |
             rhwp-studio/package-lock.json
             rhwp-chrome/package-lock.json
@@ -1889,7 +1894,7 @@ jobs:
       - name: Save frontend WASM cargo cache
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.release_grade != true &&
-          (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') &&
+          (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/task/9913-wasm-cache-base') &&
           needs.preflight.outputs.frontend_canvas_required == 'true' &&
           steps.frontend_wasm_cargo_cache_restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
