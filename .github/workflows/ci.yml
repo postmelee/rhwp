@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    branches: [main, devel]
+    branches: [task/9912-cache-benchmark-base]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths-ignore:
       # samples는 required Build & Test를 발행해야 하므로 preflight에서
@@ -55,7 +55,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  SEED_RUST_CACHE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.seed_rust_cache == 'true' && github.event.inputs.release_grade != 'true' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+  SEED_RUST_CACHE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.seed_rust_cache == 'true' && github.event.inputs.release_grade != 'true' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/task/9912-cache-benchmark-base') }}
 
 # [Task #1192 F] 같은 PR 에 새 push 가 오면 진행 중 run 을 취소해 중복 실행 제거.
 # Branch push에서는 검증 CI를 시작하지 않는다. tag/manual 실행은 명시 실행이다.
@@ -1171,7 +1171,7 @@ jobs:
       - name: Rust build cache
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
         with:
-          shared-key: ubuntu-24.04-lint
+          shared-key: ubuntu-24.04-lint-bench9912
           save-if: ${{ env.SEED_RUST_CACHE }}
 
       - name: Disk space after Rust build cache restore
@@ -1491,7 +1491,7 @@ jobs:
       - name: Rust build cache
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
         with:
-          shared-key: ubuntu-24.04-native-skia
+          shared-key: ubuntu-24.04-native-skia-bench9912
           save-if: ${{ env.SEED_RUST_CACHE }}
 
       - name: Install native Skia runtime packages

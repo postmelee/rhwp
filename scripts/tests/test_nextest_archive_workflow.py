@@ -477,7 +477,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
             "github.event_name == 'workflow_dispatch' && "
             "github.event.inputs.seed_rust_cache == 'true' && "
             "github.event.inputs.release_grade != 'true' && "
-            "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main')"
+            "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/task/9912-cache-benchmark-base')"
         )
         self.assertIn("SEED_RUST_CACHE: ${{ " + trusted + " }}", self.ci)
         self.assertIn(

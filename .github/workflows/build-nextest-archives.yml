@@ -37,7 +37,7 @@ jobs:
 
     env:
       # All five partitions restore the same dependency cache. Only B populates it.
-      SEED_RUST_CACHE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.seed_rust_cache == 'true' && github.event.inputs.release_grade != 'true' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && inputs.target_group == 'integration-b' }}
+      SEED_RUST_CACHE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.seed_rust_cache == 'true' && github.event.inputs.release_grade != 'true' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/task/9912-cache-benchmark-base') && inputs.target_group == 'integration-b' }}
 
     steps:
       - name: Validate test archive policy
@@ -109,7 +109,7 @@ jobs:
         id: rust-cache
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
         with:
-          shared-key: ubuntu-24.04-test-archive
+          shared-key: ubuntu-24.04-test-archive-bench9912
           save-if: ${{ env.SEED_RUST_CACHE }}
 
       - name: Inspect disk space after Rust build cache
