@@ -92,6 +92,7 @@ jobs:
             --extract-to . \
             --filterset "${FILTERSET}" \
             "${partition_args[@]}" \
+            --status-level pass \
             --no-tests fail \
             2>&1 | tee "$log"
           summary=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E "Summary \[" | tail -1)
