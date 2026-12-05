@@ -85,7 +85,7 @@ jobs:
               ;;
           esac
           log="nextest-${COUNT_LABEL}.log"
-          cargo nextest run \
+          cargo nextest run --status-level pass \
             "${profile_args[@]}" \
             --archive-file tests.tar.zst \
             --workspace-remap . \
