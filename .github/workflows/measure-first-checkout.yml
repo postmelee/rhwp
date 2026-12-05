@@ -1,0 +1,147 @@
+name: Measure Archive A checkout
+on:
+  push:
+    branches: [experiment/9926-first-checkout-dec06]
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, sparse]
+        repeat: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out Archive A test inputs
+        if: matrix.mode == 'sparse'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 0ded16d806b6cce41a36015d76f0bca6fc5f5726
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
+
+      - name: Check out other archives' test inputs
+        if: matrix.mode == 'full'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+        with:
+          ref: 0ded16d806b6cce41a36015d76f0bca6fc5f5726
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: nextest
+
+      - name: Observe build and tests
+        env:
+          RHWP_SECURITY_SWEEP_SAMPLES_JSON: "[]"
+        run: |
+          cat > "$RUNNER_TEMP/observe.py" <<'PYTRACE'
+          """Fork-only measurement. Observe accesses under existing tracked directories."""
+          import ctypes
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import select
+          import struct
+          import subprocess
+          import threading
+
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "evidence"
+          output.mkdir(exist_ok=True)
+          import sys
+          phase=sys.argv[1]
+          tracked = {os.fsdecode(p) for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p}
+          present = {p for p in tracked if os.path.lexists(p)}
+          parents = {str(p) for file in present for p in Path(file).parents}
+          lib = ctypes.CDLL(None, use_errno=True)
+          fd = lib.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+          if fd < 0:
+              raise OSError(ctypes.get_errno(), "inotify_init1")
+          watches = {}
+          for parent in parents:
+              wd = lib.inotify_add_watch(fd, os.fsencode(parent), 0x01 | 0x20)
+              if wd < 0:
+                  raise OSError(ctypes.get_errno(), parent)
+              watches[wd] = Path(parent)
+          access, opened = set(), set()
+          errors = []
+          done = threading.Event()
+
+          def collect():
+              try:
+                  while True:
+                      if not select.select([fd], [], [], 0.1)[0]:
+                          if done.is_set():
+                              break
+                          continue
+                      data = os.read(fd, 1024 * 1024)
+                      pos = 0
+                      while pos < len(data):
+                          wd, mask, _, length = struct.unpack_from("iIII", data, pos)
+                          pos += 16
+                          name = os.fsdecode(data[pos:pos+length].split(b"\0", 1)[0])
+                          pos += length
+                          if mask & 0x4000:
+                              raise RuntimeError("inotify queue overflow")
+                          if wd in watches and name:
+                              path = str(watches[wd] / name)
+                              if path in tracked:
+                                  if mask & 1:
+                                      access.add(path)
+                                  if mask & 0x20:
+                                      opened.add(path)
+              except Exception as exc:
+                  errors.append(str(exc))
+
+          observer = threading.Thread(target=collect)
+          observer.start()
+          commands = ([["node","scripts/rust-test-suite-manifest.mjs","--prepare"],["cargo","nextest","list","--package","rhwp","--lib","--cargo-profile","release-test","--message-format","json"]] if phase=="build" else [["cargo","nextest","run","--package","rhwp","--lib","--cargo-profile","release-test","--filterset","all()","--partition","hash:1/1","--no-tests","fail","--status-level","skip","--final-status-level","none","--color","never"]])
+          with (output / (phase+".log")).open("w") as log:
+              for command in commands:
+                  run=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
+                  if run.returncode:break
+          done.set()
+          observer.join()
+          os.close(fd)
+          if errors:
+              raise RuntimeError(errors)
+          lines = (output / (phase+".log")).read_text().splitlines()
+          statuses = sorted([m.groups() for line in lines if (m := re.match(r"^\s*(PASS|SKIP|FAIL|LEAK|TIMEOUT)\s+\[[^\]]*\]\s+(\S+)\s+(.+?)\s*$", line))])
+          summary = next((line.strip() for line in reversed(lines) if "Summary [" in line), "")
+          print(summary, flush=True)
+          def manifest(paths):
+              return {p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() for p in sorted(paths)}
+          # Hosted Python 3.12. Hash after closing watches to avoid observing our own reads.
+          results = dict(head=subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+               
+                         present=len(present), excluded=sorted(tracked-present), access=manifest(access),
+                         opened=manifest(opened), statuses=statuses, summary=summary, verdict=run.returncode)
+          (output / (phase+".json")).write_text(json.dumps(results))
+          if run.returncode or (phase=="test" and (not summary or not statuses)):
+              print("\n".join(lines[-30:]))
+              raise SystemExit(1)
+
+          PYTRACE
+          python3 "$RUNNER_TEMP/observe.py" build
+          python3 "$RUNNER_TEMP/observe.py" test
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: evidence-${{ matrix.mode }}-${{ matrix.repeat }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 7
