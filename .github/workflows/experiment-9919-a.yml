@@ -1,0 +1,64 @@
+name: Measure Archive A checkout
+on:
+  push:
+    branches: [experiment/9919-a-checkout-20261206]
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build-nextest-archives.yml
+    with:
+      cargo_profile: release-test
+      timeout_minutes: 60
+      archive_label: a
+      target_group: lib
+  measure:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, sparse]
+        repeat: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out Archive A test inputs
+        if: matrix.mode == 'sparse'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
+
+      - name: Check out other archives' test inputs
+        if: matrix.mode == 'full'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: nextest
+
+      - name: Download shared test archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-archive-${{ github.run_id }}-a
+
+      - name: Compare using normal A worker arguments
+        env:
+          RHWP_SECURITY_SWEEP_SAMPLES_JSON: '[]'
+        run: python3 scripts/experiment-9919-a.py
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: evidence-${{ matrix.mode }}-${{ matrix.repeat }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 7
