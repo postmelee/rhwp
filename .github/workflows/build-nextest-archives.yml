@@ -62,6 +62,8 @@ jobs:
           esac
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 9a19eea89c7f3ecd17d5f3422fc02c966cb02773
 
       # [Task #1109 / #1192 C] ubuntu-latest runner의 미사용 사전 설치 toolchain을 제거해
       # 테스트 빌드 시 디스크 한도 초과를 줄인다.
