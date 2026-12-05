@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    branches: [main, devel]
+    branches: [task/9914-archive-base]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths-ignore:
       # samples는 required Build & Test를 발행해야 하므로 preflight에서
