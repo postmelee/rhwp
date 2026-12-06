@@ -1,0 +1,55 @@
+name: Archive A final candidate comparison
+on:
+  push:
+    branches: [experiment/9934-final-sparse]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      fast_pass: 'false'
+      rust_required: 'true'
+    steps:
+      - run: 'true'
+  build-test-archive-a:
+    uses: ./.github/workflows/observe-archive-a.yml
+    needs: preflight
+    with:
+      cargo_profile: release-test
+      timeout_minutes: 60
+      archive_label: a
+      target_group: lib
+  test-archive-a-shard-1:
+    # Preserve the existing required check and shard-count artifact.
+    name: test-archive-a-shard-1 / Default-feature tests (Archive A)
+    needs: [preflight, build-test-archive-a]
+    if: >-
+      ${{
+        always()
+        && needs.preflight.result == 'success'
+        && needs.preflight.outputs.fast_pass != 'true'
+        && needs.preflight.outputs.rust_required == 'true'
+        && needs['build-test-archive-a'].result == 'success'
+      }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check Archive A library test coverage
+        env:
+          EXPECTED: ${{ needs.build-test-archive-a.outputs.lib_expected }}
+          EXECUTED: ${{ needs.build-test-archive-a.outputs.lib_executed }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[1-9][0-9]*$ && "$EXPECTED" == "$EXECUTED" ]]
+          echo "worker=a-1 filter=all() partition=hash:1/1 run=${EXECUTED}"
+          echo "$EXECUTED" > shard-count-a-1.txt
+      - name: Upload Archive A count
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: shard-count-a-1
+          path: shard-count-a-1.txt
+          retention-days: 1
+          if-no-files-found: error
+
