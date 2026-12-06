@@ -1,0 +1,90 @@
+{
+  "sha": "7f3b604bc0c0d398e8ec3b88c5c1615e806b7df9",
+  "historical_normalized_ids": "71141ec4e5adac16609911685d63b95b39a0ca4f873653e0ba7b38174e0a60b3",
+  "mac": {
+    "sparse": {
+      "statuses": {
+        "PASS": 3797,
+        "SKIP": 12
+      },
+      "identities": "71141ec4e5adac16609911685d63b95b39a0ca4f873653e0ba7b38174e0a60b3",
+      "count_outputs": [
+        "expected=3797",
+        "executed=3797"
+      ]
+    },
+    "full": {
+      "statuses": {
+        "PASS": 3797,
+        "SKIP": 12
+      },
+      "identities": "71141ec4e5adac16609911685d63b95b39a0ca4f873653e0ba7b38174e0a60b3",
+      "count_outputs": [
+        "expected=3797",
+        "executed=3797"
+      ]
+    }
+  },
+  "linux": {
+    "full": {
+      "build": {
+        "read": 4735,
+        "opens": 4735,
+        "watches": 20243,
+        "read_digest": "7283ba9ab5040df2b48c6252b70ebb490a6846cef4f31228074133550041e39a",
+        "open_digest": "7283ba9ab5040df2b48c6252b70ebb490a6846cef4f31228074133550041e39a",
+        "excluded_png_opens": 0
+      },
+      "test": {
+        "read": 322,
+        "opens": 322,
+        "watches": 20243,
+        "read_digest": "7e8879021d1891d44100a42d7fd825b7745f0c273fce64240b5d2e8d87fd16bd",
+        "open_digest": "7e8879021d1891d44100a42d7fd825b7745f0c273fce64240b5d2e8d87fd16bd",
+        "excluded_png_opens": 0
+      },
+      "tests": {
+        "statuses": {
+          "PASS": 3797,
+          "SKIP": 12
+        },
+        "both_hwp_read": true,
+        "matches_listing": true,
+        "count_outputs": [
+          "expected=3797",
+          "executed=3797"
+        ]
+      }
+    },
+    "sparse": {
+      "build": {
+        "read": 4735,
+        "opens": 4735,
+        "watches": 16520,
+        "read_digest": "7283ba9ab5040df2b48c6252b70ebb490a6846cef4f31228074133550041e39a",
+        "open_digest": "7283ba9ab5040df2b48c6252b70ebb490a6846cef4f31228074133550041e39a",
+        "excluded_png_opens": 0
+      },
+      "test": {
+        "read": 322,
+        "opens": 322,
+        "watches": 16520,
+        "read_digest": "7e8879021d1891d44100a42d7fd825b7745f0c273fce64240b5d2e8d87fd16bd",
+        "open_digest": "7e8879021d1891d44100a42d7fd825b7745f0c273fce64240b5d2e8d87fd16bd",
+        "excluded_png_opens": 0
+      },
+      "tests": {
+        "statuses": {
+          "PASS": 3797,
+          "SKIP": 12
+        },
+        "both_hwp_read": true,
+        "matches_listing": true,
+        "count_outputs": [
+          "expected=3797",
+          "executed=3797"
+        ]
+      }
+    }
+  }
+}
