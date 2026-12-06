@@ -1,0 +1,388 @@
+name: Build Nextest Archive
+
+on:
+  workflow_call:
+    inputs:
+      cargo_profile:
+        description: Cargo profile selected by the caller's event policy.
+        required: true
+        type: string
+      timeout_minutes:
+        description: Job timeout paired with the selected Cargo profile.
+        required: true
+        type: number
+
+      archive_label:
+        description: Stable archive partition label.
+        required: true
+        type: string
+      target_group:
+        description: Cargo test target group assigned to this archive.
+        required: true
+        type: string
+      security_sweep_samples_json:
+        description: Newly added sample documents for library clean-sweep tests.
+        required: false
+        type: string
+        default: '[]'
+      duration_policy_sha:
+        description: Pinned ci-metrics policy commit for integration B/C/D/E selection.
+        required: false
+        type: string
+        default: ''
+    outputs:
+      lib_expected:
+        value: ${{ jobs.build.outputs.lib_expected }}
+      lib_executed:
+        value: ${{ jobs.build.outputs.lib_executed }}
+jobs:
+  build:
+    name: Build test archive (${{ inputs.archive_label }})
+    outputs:
+      lib_expected: ${{ steps.build.outputs.expected }}
+      lib_executed: ${{ steps.lib-tests.outputs.executed }}
+    runs-on: ubuntu-24.04
+    # [#4029 / #8548] checkout·setup을 포함해 두 profile 모두 60분을 caller가 전달한다.
+    # 정상 소요시간 목표가 아니라 hang을 실패로 드러내는 상한이다.
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Validate test archive policy
+        shell: bash
+        env:
+          CARGO_PROFILE: ${{ inputs.cargo_profile }}
+          TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+          TARGET_GROUP: ${{ inputs.target_group }}
+        run: |
+          case "${CARGO_PROFILE}:${TIMEOUT_MINUTES}" in
+            release-test:60|release:60)
+              ;;
+            *)
+              echo "::error::invalid test archive policy: profile=${CARGO_PROFILE} timeout=${TIMEOUT_MINUTES}"
+              exit 1
+              ;;
+          esac
+
+          case "${TARGET_GROUP}" in
+            lib|integration-b|integration-c|integration-d|integration-e)
+              ;;
+            *)
+              echo "::error::invalid test archive target group: ${TARGET_GROUP}"
+              exit 1
+              ;;
+          esac
+
+      - name: Check out library test inputs
+        if: inputs.target_group == 'lib'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 7f3b604bc0c0d398e8ec3b88c5c1615e806b7df9
+
+      - name: Check out integration test inputs
+        if: inputs.target_group != 'lib'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # [Task #1109 / #1192 C] ubuntu-latest runner의 미사용 사전 설치 toolchain을 제거해
+      # 테스트 빌드 시 디스크 한도 초과를 줄인다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: nextest
+
+      # [#2393] 수동 restore/save 캐시를 rust-cache로 관리한다. 저장 정책은 종전과
+      # 동일하게 devel/main push로 한정한다.
+      - name: Rust build cache
+        id: rust-cache
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
+        with:
+          shared-key: ubuntu-24.04-test-archive
+          save-if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+
+      - name: Inspect disk space after Rust build cache
+        run: |
+          set -euo pipefail
+          echo 'Disk space after Rust build cache:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Summarize test archive policy
+        if: ${{ always() }}
+        env:
+          CARGO_PROFILE: ${{ inputs.cargo_profile }}
+          TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+          TARGET_GROUP: ${{ inputs.target_group }}
+          CACHE_EXACT_HIT: ${{ steps.rust-cache.outputs.cache-hit || 'false' }}
+          CACHE_SAVE_ELIGIBLE: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+        run: |
+          {
+            echo '### Nextest archive policy'
+            echo
+            echo '| Field | Value |'
+            echo '| --- | --- |'
+            printf "| event | \`%s\` |\n" "${GITHUB_EVENT_NAME}"
+            printf "| ref | \`%s\` |\n" "${GITHUB_REF}"
+            printf "| cargo_profile | \`%s\` |\n" "${CARGO_PROFILE}"
+            printf "| timeout_minutes | \`%s\` |\n" "${TIMEOUT_MINUTES}"
+            printf "| target_group | \`%s\` |\n" "${TARGET_GROUP}"
+            printf "| cache_exact_hit | \`%s\` |\n" "${CACHE_EXACT_HIT}"
+            printf "| cache_save_eligible | \`%s\` |\n" "${CACHE_SAVE_ELIGIBLE}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      # [#6251] lib는 별도 archive로, integration target은 B/C/D/E 네 archive에 시간 기준으로 배정해
+      # compile/link 임계 경로를 병렬화한다. integration 목록은 파생 suite 준비 뒤
+      # metadata에서 구한다.
+      - name: Install temporary access observer
+        run: |
+          sudo sysctl -w fs.inotify.max_queued_events=1048576
+          cat > /tmp/observe-9934.py <<'PYTRACE'
+          """Fork-only measurement. Observe accesses under existing tracked directories."""
+          import ctypes
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import select
+          import struct
+          import subprocess
+          import threading
+
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "evidence"
+          output.mkdir(exist_ok=True)
+          import sys
+          phase=sys.argv[1]
+          tracked = {os.fsdecode(p) for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p}
+          present = {p for p in tracked if os.path.lexists(p)}
+          parents = {str(p) for file in present for p in Path(file).parents}
+          lib = ctypes.CDLL(None, use_errno=True)
+          fd = lib.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+          if fd < 0:
+              raise OSError(ctypes.get_errno(), "inotify_init1")
+          watches = {}
+          for parent in parents:
+              wd = lib.inotify_add_watch(fd, os.fsencode(parent), 0x01 | 0x20)
+              if wd < 0:
+                  raise OSError(ctypes.get_errno(), parent)
+              watches[wd] = Path(parent)
+          access, opened = set(), set()
+          errors = []
+          done = threading.Event()
+
+          def collect():
+              try:
+                  while True:
+                      if not select.select([fd], [], [], 0.1)[0]:
+                          if done.is_set():
+                              break
+                          continue
+                      data = os.read(fd, 1024 * 1024)
+                      pos = 0
+                      while pos < len(data):
+                          wd, mask, _, length = struct.unpack_from("iIII", data, pos)
+                          pos += 16
+                          name = os.fsdecode(data[pos:pos+length].split(b"\0", 1)[0])
+                          pos += length
+                          if mask & 0x4000:
+                              raise RuntimeError("inotify queue overflow")
+                          if wd in watches and name:
+                              path = str(watches[wd] / name)
+                              if path in tracked:
+                                  if mask & 1:
+                                      access.add(path)
+                                  if mask & 0x20:
+                                      opened.add(path)
+              except Exception as exc:
+                  errors.append(str(exc))
+
+          observer = threading.Thread(target=collect)
+          observer.start()
+          with (output / (phase+".log")).open("w") as log:
+              proc=subprocess.Popen(["/bin/bash","--noprofile","--norc","-eo","pipefail",sys.argv[2]],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+              for line in proc.stdout:
+                  log.write(line)
+                  print(line,end="")
+              rc=proc.wait()
+          done.set()
+          observer.join()
+          os.close(fd)
+          if observer.is_alive() or errors:
+              raise RuntimeError(errors)
+          lines = (output / (phase+".log")).read_text().splitlines()
+          lines = [re.sub(r"\x1b\[[0-9;:]*[A-Za-z]","",line) for line in lines]
+          statuses = sorted([m.groups() for line in lines if (m := re.match(r"^\s*(PASS|SKIP|FAIL|LEAK|TIMEOUT)\s+\[[^\]]*\]\s+(\S+)\s+(.+?)\s*$", line))])
+          summary = next((line.strip() for line in reversed(lines) if "Summary [" in line), "")
+          print(summary, flush=True)
+          def manifest(paths):
+              return {p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() for p in sorted(paths)}
+          # Hosted Python 3.12. Hash after closing watches to avoid observing our own reads.
+          results = dict(head=subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+
+                         complete=True, watches=len(watches), present=len(present), excluded=sorted(tracked-present), access=manifest(access),
+                         opened=manifest(opened), statuses=statuses, summary=summary, verdict=rc)
+          (output / (phase+".json")).write_text(json.dumps(results))
+          if rc or (phase=="test" and (not summary or not statuses)):
+              print("\n".join(lines[-30:]))
+              raise SystemExit(1)
+
+          PYTRACE
+
+      - name: Build default-feature test archive
+        id: build
+        shell: python3 /tmp/observe-9934.py build {0}
+        run: |
+          set -euo pipefail
+          echo "profile=${{ inputs.cargo_profile }} target_group=${{ inputs.target_group }} event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+          node scripts/rust-test-suite-manifest.mjs --prepare
+
+          cargo_target_args=()
+          case "${{ inputs.target_group }}" in
+            lib)
+              cargo_target_args+=(--lib)
+              ;;
+            integration-b|integration-c|integration-d|integration-e)
+              duration_policy='tests/suites/nextest-target-duration-policy.json'
+              duration_policy_ref='ci-metrics/nextest-target-durations'
+              if [[ -n "${{ inputs.duration_policy_sha }}" ]]; then
+                candidate_policy='target/nextest-duration-policy.json'
+                mkdir -p "$(dirname "${candidate_policy}")"
+                # GitHub does not promise arbitrary SHA fetches. Fetch the advertised
+                # metrics ref instead, then require the PR-pinned SHA to be in its
+                # append-only history before reading the policy blob from that SHA.
+                if git fetch --no-tags origin \
+                  "refs/heads/${duration_policy_ref}:refs/remotes/origin/${duration_policy_ref}" \
+                  && git merge-base --is-ancestor "${{ inputs.duration_policy_sha }}" \
+                    "refs/remotes/origin/${duration_policy_ref}" \
+                  && git show "${{ inputs.duration_policy_sha }}:nextest-target-duration-policy.json" \
+                    > "${candidate_policy}"; then
+                  duration_policy="${candidate_policy}"
+                  printf 'duration_policy_sha=%s\n' "${{ inputs.duration_policy_sha }}"
+                  printf 'duration_policy_source=metrics-ref\n'
+                else
+                  echo "::warning::Duration policy ${{ inputs.duration_policy_sha }} is unavailable from ${duration_policy_ref}; using the committed fallback."
+                  printf 'duration_policy_source=fallback:metrics-policy-unavailable\n'
+                fi
+              else
+                echo 'duration_policy_sha=fallback:committed'
+                echo 'duration_policy_source=fallback:no-pinned-policy'
+              fi
+
+              # `regression_suite_NNN`는 고정 workload 이름이 아니다. 현재 source 구성에
+              # 대응하는 개별 testcase 측정값으로 harness를 다시 pack한 뒤 archive를 만든다.
+              node scripts/rust-test-suite-manifest.mjs \
+                --rebalance-by-duration "${duration_policy}"
+
+              mapfile -t selected_targets < <(
+                cargo metadata --no-deps --format-version 1 \
+                  | node scripts/select-nextest-archive-targets.mjs \
+                    --group "${{ inputs.target_group }}" \
+                    --policy "${duration_policy}" \
+                    --manifest tests/suites/manifest.json
+              )
+              if (( ${#selected_targets[@]} == 0 )); then
+                echo "::error::integration target group selected no targets: ${{ inputs.target_group }}"
+                exit 1
+              fi
+              for target in "${selected_targets[@]}"; do
+                cargo_target_args+=(--test "${target}")
+              done
+              printf 'selected_targets=%s\n' "${#selected_targets[@]}"
+              ;;
+          esac
+
+          if [[ "${{ inputs.target_group }}" != lib ]]; then
+            cargo nextest archive \
+              --package rhwp \
+              --cargo-profile "${{ inputs.cargo_profile }}" \
+              "${cargo_target_args[@]}" \
+              --archive-file tests.tar.zst
+            stat --printf='archive=%n bytes=%s\n' tests.tar.zst
+          fi
+
+          cargo nextest list \
+            --package rhwp \
+            --cargo-profile "${{ inputs.cargo_profile }}" \
+            "${cargo_target_args[@]}" \
+            --message-format json > nextest-list.json
+          runnable=$(node .github/scripts/count_nextest_runnable.mjs --input nextest-list.json)
+          if ! [[ "$runnable" =~ ^[0-9]+$ ]] || [[ "$runnable" == "0" ]]; then
+            echo "::error::archive runnable count is invalid: ${runnable}"
+            exit 1
+          fi
+          printf '%s\n' "$runnable" > archive-expected-total.txt
+          echo "archive=${{ inputs.archive_label }} expected_runnable=${runnable}"
+          echo "expected=${runnable}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Archive A library tests in the build checkout
+        id: lib-tests
+        shell: python3 /tmp/observe-9934.py test {0}
+        if: inputs.target_group == 'lib'
+        env:
+          NEXTEST_STATUS_LEVEL: skip
+          NEXTEST_FINAL_STATUS_LEVEL: none
+          RHWP_SECURITY_SWEEP_SAMPLES_JSON: ${{ inputs.security_sweep_samples_json }}
+        run: |
+          set -euo pipefail
+          cargo nextest run --package rhwp --lib --cargo-profile "${{ inputs.cargo_profile }}" \
+            --filterset 'all()' --partition 'hash:1/1' --no-tests fail 2>&1 | tee nextest-a-1.log
+          summary=$(sed 's/\x1b\[[0-9;]*m//g' nextest-a-1.log | grep -E 'Summary \[' | tail -1)
+          executed=$(echo "$summary" | grep -oE '[0-9]+ tests? run' | cut -d' ' -f1)
+          echo "executed=${executed}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload test archive
+        if: inputs.target_group != 'lib'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-archive-${{ github.run_id }}-${{ inputs.archive_label }}
+          path: tests.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload archive expected count
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: archive-expected-${{ github.run_id }}-${{ inputs.archive_label }}
+          path: archive-expected-total.txt
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload final candidate traces
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: final-candidate-traces
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
