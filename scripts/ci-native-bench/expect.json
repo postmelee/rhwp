@@ -1,0 +1,473 @@
+[
+  {
+    "case": "skia --lib",
+    "target": "rhwp",
+    "filter": [
+      "skia"
+    ],
+    "tests": [
+      "document_core::queries::rendering::tests::render_page_png_native_uses_document_core_skia_layer_path",
+      "renderer::layer_renderer::tests::native_skia_accepts_a_parseable_non_default_collection_face_contract",
+      "renderer::layer_renderer::tests::native_skia_keeps_default_face_without_variation_as_font_proof_control",
+      "renderer::layer_renderer::tests::native_skia_rejects_variation_axes_missing_from_the_exact_face",
+      "renderer::pdf::tests::skia_direct_pdf_raw_svg_fallback_is_strict_and_uses_requested_dpi",
+      "renderer::pdf::tests::skia_direct_pdf_records_multiple_layer_pages",
+      "renderer::pdf::tests::skia_direct_pdf_rejects_corrupt_and_unvalidated_images",
+      "renderer::pdf::tests::skia_direct_pdf_rejects_invalid_export_inputs",
+      "renderer::pdf::tests::skia_direct_pdf_rejects_known_lossy_shape_replay",
+      "renderer::skia::font_lookup::tests::missing_family_is_filtered_before_system_lookup",
+      "renderer::skia::font_lookup::tests::system_family_membership_matches_skia_family_lookup",
+      "renderer::skia::renderer::tests::applies_grayscale_image_effect",
+      "renderer::skia::renderer::tests::behind_text_image_replays_below_flow_across_tree_branches",
+      "renderer::skia::renderer::tests::behind_text_layered_vector_replays_below_flow_across_tree_branches",
+      "renderer::skia::renderer::tests::clears_transparent_by_default_and_opaque_when_requested",
+      "renderer::skia::renderer::tests::custom_font_paths_select_style_within_the_first_family_owner",
+      "renderer::skia::renderer::tests::group_children_replay_in_order",
+      "renderer::skia::renderer::tests::ignores_invalid_image_rects",
+      "renderer::skia::renderer::tests::in_front_of_text_image_replays_above_flow_when_raw_order_is_earlier",
+      "renderer::skia::renderer::tests::issue_2771_script_run_shrinks_glyph_and_shifts_baseline",
+      "renderer::skia::renderer::tests::issue_3300_form_family_chain_includes_bundled_noto_fallbacks",
+      "renderer::skia::renderer::tests::missing_perpendicular_image_placeholder_uses_transformed_bounds",
+      "renderer::skia::renderer::tests::missing_picture_placeholder_follows_render_profile",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_keeps_glyph_id_range_guard",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_rejects_unsupported_font_digest_algorithm",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_blob_font_digest_mismatch",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_face_index_and_variation_limits",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_mismatched_blob_data_ref_metadata",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_missing_blob_data_ref_metadata",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_missing_face",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_missing_font_blob_bytes",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_reports_portability_font_blob_digest_mismatch",
+      "renderer::skia::renderer::tests::native_skia_glyph_run_proof_separates_replay_eligibility_from_blob_portability",
+      "renderer::skia::renderer::tests::native_skia_keeps_glyph_run_fallback_when_exact_blob_cannot_instantiate",
+      "renderer::skia::renderer::tests::native_skia_rejects_vertical_glyph_runs_without_bounded_authority",
+      "renderer::skia::renderer::tests::output_options_control_clip_rect_replay",
+      "renderer::skia::renderer::tests::preserves_colorref_channel_order_in_pixels",
+      "renderer::skia::renderer::tests::raster_options_scale_output_size",
+      "renderer::skia::renderer::tests::raster_output_preserves_metadata_and_background_color",
+      "renderer::skia::renderer::tests::raw_svg_replay_does_not_load_external_file_hrefs",
+      "renderer::skia::renderer::tests::rejects_invalid_page_dimensions",
+      "renderer::skia::renderer::tests::rejects_invalid_raster_options_before_surface_creation",
+      "renderer::skia::renderer::tests::renders_atop_equation_layout_as_colored_ink",
+      "renderer::skia::renderer::tests::renders_char_overlap_text_run_as_ink",
+      "renderer::skia::renderer::tests::renders_cropped_image_source_rects",
+      "renderer::skia::renderer::tests::renders_decorated_text_as_ink",
+      "renderer::skia::renderer::tests::renders_equation_layout_as_colored_ink",
+      "renderer::skia::renderer::tests::renders_gradient_and_fallback_fills_for_pattern_ellipse_path_and_line",
+      "renderer::skia::renderer::tests::renders_output_control_marks_as_ink",
+      "renderer::skia::renderer::tests::renders_page_background_fill_border_and_image",
+      "renderer::skia::renderer::tests::renders_perpendicular_images_with_effective_bounds",
+      "renderer::skia::renderer::tests::renders_placeholder_style_ops_as_ink",
+      "renderer::skia::renderer::tests::renders_png_for_basic_layer_tree",
+      "renderer::skia::renderer::tests::renders_tab_leader_and_paragraph_mark_for_empty_text_run",
+      "renderer::skia::renderer::tests::renders_text_and_footnote_marker_as_ink",
+      "renderer::skia::renderer::tests::renders_tiled_images_using_original_size",
+      "renderer::skia::renderer::tests::renders_valid_images_and_invalid_image_placeholders",
+      "renderer::skia::renderer::tests::svg_images_and_raw_fragments_keep_bounded_input_and_raster_area"
+    ]
+  },
+  {
+    "case": "cli_exit_codes_native",
+    "target": "cli_exit_codes_native",
+    "filter": [],
+    "tests": [
+      "direct_pdf_preflight_reports_without_writing_a_pdf",
+      "export_png_follows_the_same_contract",
+      "png_json_metadata_and_render_preserve_feature_and_provenance_contracts"
+    ]
+  },
+  {
+    "case": "issue_1144_native",
+    "target": "issue_1144_native",
+    "filter": [],
+    "tests": [
+      "issue_1144_skia_png_export_entrypoint_does_not_freeze_filename_context"
+    ]
+  },
+  {
+    "case": "issue_2225_missing_picture_placeholder",
+    "target": "regression_suite_019",
+    "filter": [
+      "issue_2225_missing_picture_placeholder::"
+    ],
+    "tests": [
+      "issue_2225_missing_picture_placeholder::issue_2225_export_png_defaults_to_screen_skia_profile",
+      "issue_2225_missing_picture_placeholder::issue_2225_missing_picture_placeholder_split"
+    ]
+  },
+  {
+    "case": "render_p37_direct_pdf_export",
+    "target": "regression_suite_003",
+    "filter": [
+      "render_p37_direct_pdf_export::"
+    ],
+    "tests": [
+      "render_p37_direct_pdf_export::conical_print_admission_rejects_unmeasured_ramps_and_rotations",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_accepts_supported_open_filled_and_asymmetric_head_sizes",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_connector_heads_follow_curve_tangents_instead_of_the_chord",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_keeps_unproved_line_styles_and_connector_tangents_closed",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_records_a_solid_parallel_line_as_two_vector_strokes",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_records_both_triangle_heads_at_the_original_line_and_connector_tips",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_rejects_head_outlines_collapsed_before_a_parent_translation",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_rejects_missing_degenerate_and_nonfinite_arrow_geometry",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_rejects_unproved_endpoint_controls_only_where_a_head_is_requested",
+      "render_p37_direct_pdf_export::connector_arrow_regressions::direct_pdf_requires_arrow_metadata_to_match_one_continuous_shaft",
+      "render_p37_direct_pdf_export::direct_pdf_exposes_the_wingdings_bullet_between_adjacent_text",
+      "render_p37_direct_pdf_export::direct_pdf_outline_keeps_headings_and_selected_output_pages",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::malformed_hatches_still_fail_preflight_and_export",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::placed_svg_is_admitted_and_decoded_by_strict_direct_replay",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_and_export_reject_page_extents_that_underflow_skia_scalars",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_collects_document_and_option_errors_without_a_page_location",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_collects_independent_failures_on_one_op_and_preserves_export_first_error",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_marks_only_omitted_issues_as_truncated_and_clamps_limits",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_only_loads_pages_within_the_work_budget",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_orders_layers_clips_ops_and_pages_without_merging_distinct_locations",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_static_success_does_not_mask_a_strict_image_decode_failure",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::preflight_work_limit_never_admits_an_uninspected_valid_or_invalid_tail",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::replay_error_reports_source_page_separately_from_static_preflight",
+      "render_p37_direct_pdf_export::direct_pdf_preflight_contract::source_page_diagnostic_is_stable_across_different_selections",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::direct_pdf_admits_radial_background_rectangle_ellipse_and_path_at_source_centers",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::direct_pdf_keeps_radial_approximations_and_sksl_types_closed",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::direct_pdf_radial_preserves_even_spacing_hard_stops_and_color_bound",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::direct_pdf_radial_records_clip_and_opacity_and_native_preserves_both",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::direct_pdf_radial_rejects_invalid_centers_stops_and_f32_circles",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::direct_pdf_records_and_clips_opaque_square_bands_as_vectors",
+      "render_p37_direct_pdf_export::direct_pdf_radial_gradient_contract::native_radial_uses_the_farthest_corner_radius_and_physical_circle_isolines",
+      "render_p37_direct_pdf_export::direct_pdf_subsets_the_original_font_without_losing_text_or_metrics",
+      "render_p37_direct_pdf_export::document_core_direct_pdf_exports_page_selection_and_document",
+      "render_p37_direct_pdf_export::document_core_direct_pdf_preserves_selection_errors",
+      "render_p37_direct_pdf_export::export_pdf_cli_rejects_backend_specific_option_mismatches",
+      "render_p37_direct_pdf_export::export_pdf_cli_selects_direct_backend_explicitly",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_applies_grayscale_before_hancom_encoded_contrast",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_does_not_adjust_baked_watermark_pixels_twice",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_embeds_adjusted_normal_image_pixels",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_embeds_adjusted_page_background_pixels_in_display_order",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_preserves_discrete_blackwhite_or_fails_closed",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_still_rejects_pattern8x8_images",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_still_rejects_unbaked_background_watermark_tone",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_direct_pdf_still_rejects_unbaked_image_watermark_tone_or_opacity",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_4764_native_adjustments_preserve_alpha_and_object_opacity",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::issue_7751_native_contrast_endpoints_match_independent_print_pixels",
+      "render_p37_direct_pdf_export::image_adjustment_regressions::six_hancom_shape_hatches_export_as_tiling_patterns",
+      "render_p37_direct_pdf_export::metafile_font_snapshot::png_exporter_supplies_wmf_only_font_from_its_snapshot_and_preserves_source",
+      "render_p37_direct_pdf_export::ninety_degree_conical_print_rotates_the_ramp_about_the_same_center",
+      "render_p37_direct_pdf_export::pdf_outlines_do_not_adopt_headings_from_an_omitted_section",
+      "render_p37_direct_pdf_export::six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader"
+    ]
+  },
+  {
+    "case": "issue_7950_pdf_paint",
+    "target": "regression_suite_012",
+    "filter": [
+      "issue_7950_pdf_paint::"
+    ],
+    "tests": [
+      "issue_7950_pdf_paint::compound_even_odd_hole_and_bezier_stroke_keep_alpha_in_saved_pictures",
+      "issue_7950_pdf_paint::fill_and_visible_text_survive_save_while_zero_alpha_paint_does_not_reappear",
+      "issue_7950_pdf_paint::inferred_table_cannot_cover_its_labels_with_retained_positional_paint",
+      "issue_7950_pdf_paint::path_image_path_source_order_survives_lowering_and_save"
+    ]
+  },
+  {
+    "case": "issue_2083_hide_fill_page_background",
+    "target": "regression_suite_005",
+    "filter": [
+      "issue_2083_hide_fill_page_background::"
+    ],
+    "tests": [
+      "issue_2083_hide_fill_page_background::hide_fill_page_renders_opaque_white_not_transparent_black"
+    ]
+  },
+  {
+    "case": "issue_2292_chart_png_clip",
+    "target": "regression_suite_001",
+    "filter": [
+      "issue_2292_chart_png_clip::"
+    ],
+    "tests": [
+      "issue_2292_chart_png_clip::chart_png_renders_full_bbox_not_top_left_fragment"
+    ]
+  },
+  {
+    "case": "issue_2293_chart_png_text",
+    "target": "regression_suite_010",
+    "filter": [
+      "issue_2293_chart_png_text::"
+    ],
+    "tests": [
+      "issue_2293_chart_png_text::chart_png_renders_text_labels",
+      "issue_2293_chart_png_text::reduced_scatter_plot_preserves_every_interior_grid_band"
+    ]
+  },
+  {
+    "case": "issue_7820_sixel_contract",
+    "target": "regression_suite_022",
+    "filter": [
+      "issue_7820_sixel_contract::"
+    ],
+    "tests": [
+      "issue_7820_sixel_contract::cli_help_and_capabilities_declare_feature_and_options",
+      "issue_7820_sixel_contract::cli_usage_errors_never_emit_graphics_or_logs_to_stdout",
+      "issue_7820_sixel_contract::padded_rows_and_premultiplied_alpha_compose_on_white",
+      "issue_7820_sixel_contract::png_preserves_straight_alpha_and_explicit_rgba_order",
+      "issue_7820_sixel_contract::rejects_invalid_stride_buffer_dimensions_and_premultiplication",
+      "issue_7820_sixel_contract::sixel_has_only_one_dcs_stream_with_square_pixels",
+      "issue_7820_sixel_contract::target_width_preserves_ratio_and_checks_both_dimensions_and_pixel_budget"
+    ]
+  },
+  {
+    "case": "issue_8150_kitty_contract",
+    "target": "regression_suite_006",
+    "filter": [
+      "issue_8150_kitty_contract::"
+    ],
+    "tests": [
+      "issue_8150_kitty_contract::cli_declares_kitty_feature_and_options",
+      "issue_8150_kitty_contract::cli_invalid_options_have_empty_stdout",
+      "issue_8150_kitty_contract::native::chunk_boundaries_padding_and_continuation_follow_specification",
+      "issue_8150_kitty_contract::native::empty_payload_is_rejected_before_any_output",
+      "issue_8150_kitty_contract::native::encoder_rejects_bad_raster_and_excessive_width",
+      "issue_8150_kitty_contract::native::io_failure_stops_header_payload_and_continuation_writes",
+      "issue_8150_kitty_contract::native::nonexistent_input_is_runtime_error_without_graphics",
+      "issue_8150_kitty_contract::native::png_preserves_channels_stride_and_white_alpha_composition"
+    ]
+  },
+  {
+    "case": "issue_4961_font_decision_trace",
+    "target": "regression_suite_016",
+    "filter": [
+      "issue_4961_font_decision_trace::"
+    ],
+    "tests": [
+      "issue_4961_font_decision_trace::coanchored_logical_copy_preserves_endpoint_inclusion_and_source_in_both_formats",
+      "issue_4961_font_decision_trace::font_trace_profiles_follow_source_ownership_and_preserve_font_decisions",
+      "issue_4961_font_decision_trace::issue4967_combined_evidence_reports_actual_cache_key_rejection",
+      "issue_4961_font_decision_trace::issue4967_combined_evidence_uses_one_tree_and_preserves_trace",
+      "issue_4961_font_decision_trace::logical_tac_runs_join_exact_scalar_source_in_body_and_nested_cells",
+      "issue_4961_font_decision_trace::note_markers_are_transparent_to_body_and_nested_source_glyph_addresses",
+      "issue_4961_font_decision_trace::prepared_native_renderer_snapshot_preserves_custom_font_inventory",
+      "issue_4961_font_decision_trace::public_fixture_trace_is_bounded_and_deterministic",
+      "issue_4961_font_decision_trace::stage4_public_trace_limit_and_unsupported_backends_fail_closed",
+      "issue_4961_font_decision_trace::standalone_native_trace_requires_a_prepared_renderer_snapshot",
+      "issue_4961_font_decision_trace::synthetic_overlap_cannot_claim_repeated_source_and_real_pua_keeps_source",
+      "issue_4961_font_decision_trace::trace_options_fail_closed"
+    ]
+  },
+  {
+    "case": "issue_7902_original_frame_and_content",
+    "target": "regression_suite_027",
+    "filter": [
+      "issue_7902_original_frame_and_content::"
+    ],
+    "tests": [
+      "issue_7902_original_frame_and_content::closed_source_frames_keep_center_alignment_instead_of_extra_line_spacing",
+      "issue_7902_original_frame_and_content::hwp_generated_legacy_number_keeps_print_baseline_and_content",
+      "issue_7902_original_frame_and_content::hwp_nested_continuation_does_not_charge_bottom_margin_twice",
+      "issue_7902_original_frame_and_content::hwpx_generated_legacy_number_keeps_print_baseline_and_content",
+      "issue_7902_original_frame_and_content::hwpx_nested_continuation_does_not_charge_bottom_margin_twice",
+      "issue_7902_original_frame_and_content::native_generated_legacy_font_trace_uses_paint_aliases",
+      "issue_7902_original_frame_and_content::original_cells_survive_the_print_page_cuts_without_loss_or_duplication"
+    ]
+  },
+  {
+    "case": "issue_8160_hwp2022_paragraph_relations",
+    "target": "regression_suite_005",
+    "filter": [
+      "issue_8160_hwp2022_paragraph_relations::"
+    ],
+    "tests": [
+      "issue_8160_hwp2022_paragraph_relations::issue_8160_sample16_2022_bcp_keeps_both_authored_rows_and_owned_successor",
+      "issue_8160_hwp2022_paragraph_relations::issue_8160_sample16_2022_compound_page_border_keeps_both_print_coverage_bands",
+      "issue_8160_hwp2022_paragraph_relations::issue_8160_sample16_2022_continuation_table_clears_predecessor_and_preserves_owned_rows"
+    ]
+  },
+  {
+    "case": "native_fractional_glyph_origin",
+    "target": "regression_suite_022",
+    "filter": [
+      "native_fractional_glyph_origin::"
+    ],
+    "tests": [
+      "native_fractional_glyph_origin::fixed_advance_glyph_preserves_quarter_pixel_baseline_translation",
+      "native_fractional_glyph_origin::issue_4138_page_frame_fractional_coverage::paper_frame_preserves_independent_print_fractional_edge_coverage",
+      "native_fractional_glyph_origin::ordinary_ttf_keeps_existing_raster_baseline_grid",
+      "native_fractional_glyph_origin::same_format_system_program_keeps_os_preference",
+      "native_fractional_glyph_origin::subpixel_stroke_hairline::subpixel_dashed_page_border_covers_one_device_pixel",
+      "native_fractional_glyph_origin::subpixel_stroke_hairline::subpixel_table_rules_cover_one_device_pixel",
+      "native_fractional_glyph_origin::synthetic_slant_family_coverage::same_family_split_glyphs_survive_synthetic_slant"
+    ]
+  },
+  {
+    "case": "skia_native_glyph_replay",
+    "target": "regression_suite_013",
+    "filter": [
+      "skia_native_glyph_replay::"
+    ],
+    "tests": [
+      "skia_native_glyph_replay::bounded_vertical_replay_checks_source_scalars_before_a_cached_glyph_is_selected",
+      "skia_native_glyph_replay::installed_character_fallback::installed_serif_supplies_missing_subset_glyphs_without_overriding_declared_programs",
+      "skia_native_glyph_replay::issue_7640_system_program::available_system_faces_match_their_actual_program_snapshot",
+      "skia_native_glyph_replay::issue_7640_system_program::explicit_regular_and_bold_programs_keep_their_own_outlines",
+      "skia_native_glyph_replay::issue_8856_legacy_native_exporter_prepares_the_actual_supplied_program",
+      "skia_native_glyph_replay::issue_8856_replacement_symbol_ink_keeps_the_intrinsic_cell_under_negative_tracking",
+      "skia_native_glyph_replay::native_bounded_vertical_replay_uses_exact_upright_glyph_at_producer_origin",
+      "skia_native_glyph_replay::native_containers::native_directory_order_does_not_promote_ttc_over_ttf",
+      "skia_native_glyph_replay::native_containers::native_supplied_bytes_prefer_ttf_over_nonzero_ttc_face_in_both_orders",
+      "skia_native_glyph_replay::native_glyph_outline_preserves_curvature_and_sweep_at_small_coordinates",
+      "skia_native_glyph_replay::native_glyph_outline_preserves_degenerate_arc_edges",
+      "skia_native_glyph_replay::native_glyph_preparation_reports_exact_proof_with_and_without_picture_cache",
+      "skia_native_glyph_replay::native_glyph_replay_changes_ink_for_exact_synthetic_instances",
+      "skia_native_glyph_replay::native_glyph_replay_constructs_requested_variable_axis_and_rejects_invalid_tuples",
+      "skia_native_glyph_replay::native_glyph_replay_constructs_ttf_and_exact_nonzero_ttc_face",
+      "skia_native_glyph_replay::native_glyph_replay_decodes_bitmap_before_selection_and_preserves_payload_placement",
+      "skia_native_glyph_replay::native_glyph_replay_keeps_the_prepared_continuous_shadow_samples",
+      "skia_native_glyph_replay::native_glyph_replay_preserves_shadow_outline_and_relief_passes",
+      "skia_native_glyph_replay::native_glyph_replay_rejects_invalid_bytes_digest_face_and_geometry_without_font_lookup",
+      "skia_native_glyph_replay::native_glyph_replay_renders_outline_fill_rule_transform_and_stroke_order",
+      "skia_native_glyph_replay::native_glyph_replay_renders_resolved_colrv0_layers_in_order",
+      "skia_native_glyph_replay::native_glyph_replay_requires_every_variant_part_and_every_path",
+      "skia_native_glyph_replay::native_glyph_replay_uses_static_svg_viewbox_and_rejects_unsafe_resources",
+      "skia_native_glyph_replay::native_outline_preparation_reports_payload_failure_and_retains_fallback",
+      "skia_native_glyph_replay::native_picture_diagnostics_do_not_retain_a_previous_siblings_report_cap",
+      "skia_native_glyph_replay::native_preparation_reports_bound_count_and_unicode_identifiers_on_public_replay",
+      "skia_native_glyph_replay::native_vertical_replay_keeps_fallback_for_unproven_modes_and_malformed_bounded_claims"
+    ]
+  },
+  {
+    "case": "issue_8153_opaque_mixed_axis_image_sampling",
+    "target": "regression_suite_027",
+    "filter": [
+      "issue_8153_opaque_mixed_axis_image_sampling::"
+    ],
+    "tests": [
+      "issue_8153_opaque_mixed_axis_image_sampling::hwp_original_frame_corner_and_bottom_ink_are_preserved",
+      "issue_8153_opaque_mixed_axis_image_sampling::hwpx_original_frame_corner_and_bottom_ink_are_preserved"
+    ]
+  },
+  {
+    "case": "issue_8153_print_glyph_geometry",
+    "target": "regression_suite_011",
+    "filter": [
+      "issue_8153_print_glyph_geometry::"
+    ],
+    "tests": [
+      "issue_8153_print_glyph_geometry::explicit_print_generation_survives_layer_cache_transitions",
+      "issue_8153_print_glyph_geometry::legacy_print_ttf_preserves_fractional_baseline_across_generation_changes",
+      "issue_8153_print_glyph_geometry::print_generation_uses_distinct_native_picture_cache_entries",
+      "issue_8153_print_glyph_geometry::print_ordinary_ttf_preserves_fractional_baseline",
+      "issue_8153_print_glyph_geometry::print_screen_print_roundtrip_keeps_each_raster_contract",
+      "issue_8153_print_glyph_geometry::screen_ordinary_ttf_keeps_existing_baseline_grid",
+      "issue_8153_print_glyph_geometry::split_hft_original_programs::display_program_preserves_original_legacy_advance",
+      "issue_8153_print_glyph_geometry::split_hft_original_programs::earlier_original_jamo_is_not_replaced_by_later_compatible_program",
+      "issue_8153_print_glyph_geometry::split_hft_original_programs::native_paint_reaches_visible_compatible_glyph_in_later_fragment"
+    ]
+  },
+  {
+    "case": "issue_8153_symbol_fallback",
+    "target": "regression_suite_005",
+    "filter": [
+      "issue_8153_symbol_fallback::"
+    ],
+    "tests": [
+      "issue_8153_symbol_fallback::empty_symbol_uses_real_fallback_without_changing_source_or_positions",
+      "issue_8153_symbol_fallback::missing_primary_symbol_keeps_the_same_slot_with_unclassified_font_type"
+    ]
+  },
+  {
+    "case": "issue_536_native_region_cache",
+    "target": "regression_suite_004",
+    "filter": [
+      "issue_536_native_region_cache::"
+    ],
+    "tests": [
+      "issue_536_native_region_cache::a_large_page_renders_a_small_tile_without_a_full_page_bitmap",
+      "issue_536_native_region_cache::a_page_above_the_retention_cap_evicts_the_old_entry_and_replays_on_each_request",
+      "issue_536_native_region_cache::an_oversized_page_evicts_all_retained_pages_before_bypassing_retention",
+      "issue_536_native_region_cache::cold_fixed_screen_tiles_retain_unproved_bitmap_replay",
+      "issue_536_native_region_cache::cold_fixed_screen_tiles_skip_offscreen_simple_bitmap_replay",
+      "issue_536_native_region_cache::cold_fixed_tiles_keep_bitmap_replay_in_picture_recording_and_print",
+      "issue_536_native_region_cache::cold_fixed_tiles_match_with_culling_enabled_or_disabled",
+      "issue_536_native_region_cache::composition_preview_and_cancel_invalidate_without_leaving_a_stale_cached_page",
+      "issue_536_native_region_cache::cooperative_tiled_cancellation_discards_partial_frames_and_retains_complete_tiles",
+      "issue_536_native_region_cache::distinct_pages_keep_their_own_exact_full_page_crops_on_warm_round_trips",
+      "issue_536_native_region_cache::edits_undo_and_redo_invalidate_region_snapshots_and_stamp_new_revision",
+      "issue_536_native_region_cache::entry_cap_evicts_the_least_recently_used_scale_after_a_successful_hit",
+      "issue_536_native_region_cache::fixed_grid_tiles_keep_overlap_pixels_stable_across_window_and_cache_changes",
+      "issue_536_native_region_cache::font_generation_change_invalidates_even_when_document_revision_is_unchanged",
+      "issue_536_native_region_cache::invalid_requests_and_rejected_updates_preserve_all_entries_and_lru_order",
+      "issue_536_native_region_cache::middle_body_insert_replays_only_the_edited_page_and_tiles",
+      "issue_536_native_region_cache::native_cache_budget_bypass_and_disable_preserve_pixels_without_retention",
+      "issue_536_native_region_cache::native_page_and_tile_snapshots_share_one_retained_byte_budget",
+      "issue_536_native_region_cache::native_page_entry_cap_counts_pages_separately_from_retained_tiles",
+      "issue_536_native_region_cache::native_page_round_trips_and_scale_keys_reuse_snapshots_until_explicit_clear",
+      "issue_536_native_region_cache::native_regions_replay_once_then_reuse_one_bounded_page_for_moving_windows",
+      "issue_536_native_region_cache::native_thin_page_tile_metadata_cap_evicts_even_below_the_byte_budget",
+      "issue_536_native_region_cache::native_tile_byte_limit_evicts_the_least_recently_used_tile",
+      "issue_536_native_region_cache::native_tile_disable_and_oversized_bypass_keep_uncached_pixels",
+      "issue_536_native_region_cache::native_tiled_frames_allow_high_scale_and_preserve_the_page_cache",
+      "issue_536_native_region_cache::native_tiled_off_page_clear_preserves_retained_snapshots_without_replay",
+      "issue_536_native_region_cache::native_tiled_warm_frames_keep_pixels_and_skip_replay",
+      "issue_536_native_region_cache::native_tiles_keep_page_and_exact_scale_keys_separate",
+      "issue_536_native_region_cache::off_page_requests_do_not_replay_or_replace_small_retained_pages",
+      "issue_536_native_region_cache::one_tile_matches_the_existing_full_page_raster_and_padding_policy",
+      "issue_536_native_region_cache::overlapping_native_tiled_windows_replay_only_new_grid_tiles",
+      "issue_536_native_region_cache::prepared_off_page_reads_count_retained_pixels_in_peak_budget_before_allocating",
+      "issue_536_native_region_cache::prepared_snapshot_owns_pixels_after_renderer_and_tree_are_dropped",
+      "issue_536_native_region_cache::prepared_snapshot_reads_fractional_aa_gradient_and_clip_regions_exactly",
+      "issue_536_native_region_cache::preparing_a_wholly_off_page_request_avoids_an_oversized_working_bitmap",
+      "issue_536_native_region_cache::print_fill_snapping_matches_without_culling_at_clip_edges",
+      "issue_536_native_region_cache::proven_off_clip_subtree_is_skipped_without_changing_pixels",
+      "issue_536_native_region_cache::region_snapshots_at_multiple_scales_survive_edits_on_other_pages",
+      "issue_536_native_region_cache::rejected_native_tiled_requests_preserve_snapshots_counters_and_recency",
+      "issue_536_native_region_cache::runtime_contracts::tiled_runtime_uses_large_page_tiles_and_exposes_combined_raster_cache",
+      "issue_536_native_region_cache::runtime_contracts::worker_output_budget_matches_actual_exact_and_tiled_frame_geometry",
+      "issue_536_native_region_cache::screen_tile_skips_recording_a_group_outside_its_applied_clip",
+      "issue_536_native_region_cache::static_picture_cache_accounts_for_decoded_arena_images",
+      "issue_536_native_region_cache::static_picture_tiles_keep_separate_transforms_and_share_equivalent_tree_entries",
+      "issue_536_native_region_cache::stroke_floor_and_antialiasing_near_clip_survive_culling_at_fractional_scales",
+      "issue_536_native_region_cache::total_byte_cap_evicts_the_least_recently_used_page_before_the_entry_cap",
+      "issue_536_native_region_cache::unknown_shadow_bounds_are_replayed_even_outside_the_clip"
+    ]
+  },
+  {
+    "case": "skia_region_plan",
+    "target": "regression_suite_020",
+    "filter": [
+      "skia_region_plan::"
+    ],
+    "tests": [
+      "skia_region_plan::fractional_plan_has_explicit_origin_intersection_and_simultaneous_bytes",
+      "skia_region_plan::invalid_options_fail_in_preflight_and_in_the_render_entrypoint",
+      "skia_region_plan::negative_window_clips_copy_bounds_without_moving_the_output_origin",
+      "skia_region_plan::nonfinite_degenerate_and_unrepresentable_geometry_is_rejected",
+      "skia_region_plan::offpage_preflight_does_not_need_a_working_bitmap_even_for_an_oversize_page",
+      "skia_region_plan::output_limits_are_independent_and_checked_before_working_limits",
+      "skia_region_plan::preflight_matches_real_region_buffers_and_preserves_clear_policy",
+      "skia_region_plan::tiled_offpage_has_no_working_bytes_and_output_limits_still_apply",
+      "skia_region_plan::tiled_preflight_bounds_one_surface_instead_of_the_whole_large_page",
+      "skia_region_plan::working_dimension_pixels_and_peak_fail_without_allocating_bitmaps"
+    ]
+  },
+  {
+    "case": "skia_host_surface",
+    "target": "regression_suite_015",
+    "filter": [
+      "skia_host_surface::"
+    ],
+    "tests": [
+      "skia_host_surface::host_canvas_composes_origin_scale_and_inherited_clip_without_leaking_state",
+      "skia_host_surface::host_surface_background_and_page_clip_preserve_surrounding_compositor_pixels",
+      "skia_host_surface::host_surface_bounds_encoded_image_dimensions_and_pixels_before_full_decode",
+      "skia_host_surface::host_surface_default_preserves_background_and_explicit_background_respects_host_clip",
+      "skia_host_surface::host_surface_rejects_an_invalid_text_contract_before_clearing",
+      "skia_host_surface::host_surface_rejects_invalid_arguments_without_touching_target_pixels_or_state",
+      "skia_host_surface::host_surface_rejects_lazy_image_decode_even_after_a_cpu_cache_hit",
+      "skia_host_surface::host_surface_rejects_unusable_inherited_transforms_before_clearing",
+      "skia_host_surface::host_surface_replays_the_cpu_raster_paint_at_fractional_scales",
+      "skia_host_surface::host_surface_resource_error_restores_nested_state_but_retains_partial_paint",
+      "skia_host_surface::host_surface_strict_decode_preserves_available_skia_formats_and_valid_cache_hits",
+      "skia_host_surface::host_surface_svg_image_keeps_device_resolution_after_a_quarter_turn",
+      "skia_host_surface::host_surface_tiff_tone_conversion_keeps_the_source_pixel_limit"
+    ]
+  }
+]
