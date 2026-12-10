@@ -2,7 +2,7 @@ name: Render Diff
 
 on:
   pull_request:
-    branches: [main, devel]
+    branches: [task/9915-layout-gate-base]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - 'AGENTS.md'
@@ -920,6 +920,89 @@ jobs:
           "$python" -m pip install Pillow==12.3.0 fonttools==4.64.0 Brotli==1.1.0 pypdfium2==5.13.0
           "$python" scripts/visual_sweep_contributor.py \
             --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --public-webfonts --out output/render-diff-protected
+
+      - name: Reproduce the protected angle page on fixed devel and the candidate
+        if: ${{ always() && steps.protected-documents.outcome != 'skipped' }}
+        env:
+          CONTROL_BASE: 0e3468cf6d98f08bc9742d6f03d6fe5dc0068158
+        run: |
+          set -euo pipefail
+          candidate=$(git rev-parse HEAD)
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$CONTROL_BASE"
+          git diff --exit-code "$CONTROL_BASE" "$candidate" -- src crates Cargo.toml Cargo.lock rust-toolchain.toml scripts/export-wasm-png-for-sweep.mjs ':!src/renderer/fork_ci_layout_probe.rs'
+          trap 'git checkout --quiet --detach "$candidate"' EXIT
+          cat > "$RUNNER_TEMP/rhwp-angle-control.py" <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          from scripts import visual_sweep_contributor as gate
+          root = gate.ROOT
+          label = sys.argv[1]
+          doc = next(d for d in gate.load_catalog(root) if d['id'] == '59f6ab1155623bda')
+          base = root / 'output/render-diff-protected/angle-controls' / label
+          binary = os.environ['RHWP_RENDER_DIFF_RHWP_BIN']
+          package = root / 'pkg'
+          fonts, env = [], None
+          if label == 'candidate-repeat':
+              from scripts import visual_sweep_native_webfonts as webfonts
+              sup = webfonts.prepare(root, root / doc['input']['path'], binary, [], None, doc['compat'], 96, use_installed_fonts=False)
+              fonts, env = sup['font_paths'], sup['font_environment']
+          cmd = gate.render_command(root, base, doc, 'wasm', binary, package, 1, fonts)
+          if env:
+              cmd += ['--font-environment', str(env)]
+          with base.with_suffix('.log').open('w') as log:
+              run = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT)
+          p = base / 'document/silhouette_manifest.json'
+          manifest = json.loads(p.read_text())
+          assessed = gate.compare(doc, 'wasm', manifest)
+          data = {'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+                  'exit_code': run.returncode, **assessed, 'images': manifest['inputs'][0],
+                  'font_environment': manifest['provenance'].get('font_environment'),
+                  'binary_sha256': manifest['provenance']['rhwp_binary']['sha256'],
+                  'wasm': manifest['provenance']['wasm']['files']}
+          (base / 'control.json').write_text(json.dumps(data, indent=2))
+          print(label, assessed)
+          PY
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          python="$RUNNER_TEMP/protected-documents/bin/python"
+          git checkout --quiet --detach "$CONTROL_BASE"
+          "$python" "$RUNNER_TEMP/rhwp-angle-control.py" devel-first
+          "$python" "$RUNNER_TEMP/rhwp-angle-control.py" devel-repeat
+          git checkout --quiet --detach "$candidate"
+          "$python" "$RUNNER_TEMP/rhwp-angle-control.py" candidate-repeat
+          "$python" - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('output/render-diff-protected')
+          read = lambda p: json.loads(p.read_text())
+          controls = root / 'angle-controls'
+          a, b, new = (read(controls / s / 'control.json') for s in ('devel-first', 'devel-repeat', 'candidate-repeat'))
+          main = read(root / '59f6ab1155623bda/wasm/document/silhouette_manifest.json')
+          for key in ('exit_code', 'minimum', 'status', 'revision', 'binary_sha256', 'wasm'):
+              assert a[key] == b[key], key
+          for key in ('pdf_sha256', 'rhwp_sha256'):
+              assert a['images'][key] == b['images'][key], key
+              assert main['inputs'][0][key] == new['images'][key], key
+          assert a['images']['pdf_sha256'] == new['images']['pdf_sha256']
+          assert a['binary_sha256'] == new['binary_sha256'] and a['wasm'] == new['wasm']
+          assert a['status'] == 're_review_required' and a['exit_code'] != 0, a
+          assert new['status'] == 'passed' and new['exit_code'] == 0, new
+          PY
+
+      - name: Verify workflow collectors in the Linux runner
+        if: ${{ always() && steps.protected-documents.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          out=output/render-diff-protected/linux-contracts
+          mkdir -p "$out"
+          python3 --version
+          node --version
+          python3 scripts/run-workflow-contracts.py > "$out/python.log" 2>&1
+          tail -n 4 "$out/python.log"
+          node scripts/run-workflow-contracts.mjs > "$out/node.log" 2>&1
+          tail -n 9 "$out/node.log"
 
       - name: Install Chromium
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
