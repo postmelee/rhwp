@@ -48,7 +48,8 @@ def publish(ident):
     directory = Path(os.environ["RUNNER_TEMP"]) / "wasm-handoff"
     directory.mkdir()
     shutil.copytree(pkg, directory / "pkg", ignore=shutil.ignore_patterns(".gitignore"))
-    shutil.copyfile("output/frontend-canvas-build/build.json", directory / "build.json")
+    for name in ("build.json", "build.log", "summary.md"):
+        shutil.copyfile(ROOT / "output/frontend-canvas-build" / name, directory / name)
     metadata = dict(identity=ident, run=int(os.environ["GITHUB_RUN_ID"]),
                     attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]),
                     files={n: digest(pkg / n) for n in names})
@@ -65,7 +66,7 @@ def accept(directory, ident, producer):
     for n in FILES:
         if not (pkg / n).is_file() or (pkg / n).is_symlink() or digest(pkg / n) != meta["files"][n]:
             raise ValueError(f"Package digest differs: {n}")
-    if build["source_sha"] != ident["merge"] or not build["success"] or build["profile"] != "release":
+    if build["source_sha"] != ident["merge"] or build["source_dirty"] or not build["success"] or build["profile"] != "release":
         raise ValueError("Build identity differs")
     if build["build_configuration"]["build_mode"] != "standard":
         raise ValueError("Build mode differs")
@@ -83,7 +84,8 @@ def accept(directory, ident, producer):
         raise ValueError("Existing pkg prevents reuse")
     out = ROOT / "output/render-diff-build"
     out.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(directory / "build.json", out / "build.json")
+    for name in ("build.json", "build.log", "summary.md"):
+        shutil.copyfile(directory / name, out / name)
     shutil.copyfile(directory / "handoff.json", out / "handoff.json")
     shutil.copytree(pkg, ROOT / "pkg")
 
@@ -93,7 +95,7 @@ def consume(ident):
     runs = api(f"actions/runs?event=pull_request&head_sha={ident['head']}&per_page=100")
     peers = [r for r in runs["workflow_runs"] if r["head_repository"] and
              r["head_repository"]["full_name"] == ident["head_repo"] and r["head_branch"] == ident["branch"]
-             and r["run_attempt"] == 1 and r["path"] == ".github/workflows/bench9913-share-ci.yml"
+             and r["run_attempt"] == 1 and r["path"] == ".github/workflows/ci.yml"
              and (not r["pull_requests"] or any(p["number"] == ident["pr"] for p in r["pull_requests"]))]
     if len(peers) != 1:
         return False
@@ -108,6 +110,11 @@ def consume(ident):
                 accept(Path(temp), ident, peer)
             print(f"Consumed {artifact} from run {peer['id']}", flush=True)
             return True
+        jobs = api(f"actions/runs/{peer['id']}/jobs?per_page=100")["jobs"]
+        frontend = next((j for j in jobs if j["name"] == "Frontend package gates"), None)
+        if frontend and frontend["status"] == "completed":
+            # A finished producer without a published bundle cannot satisfy this consumer.
+            return False
         state = api(f"actions/runs/{peer['id']}")
         if state["status"] == "completed" or state["run_attempt"] != 1:
             return False
