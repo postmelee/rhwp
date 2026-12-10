@@ -739,7 +739,7 @@ jobs:
   canvas-visual-diff:
     name: Canvas visual diff
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ github.head_ref == 'task/9913-share-bench-candidate' && 65 || 45 }}
+    timeout-minutes: ${{ github.head_ref == 'task/9913-share-r2-candidate' && 65 || 45 }}
     needs: preflight
     if: ${{ always() && needs.preflight.outputs.fast_pass != 'true' && needs.preflight.outputs.render_required == 'true' }}
     permissions:
@@ -854,7 +854,7 @@ jobs:
 
       - name: Build native CLI during frontend WASM production
         id: early_native
-        if: ${{ github.repository == 'postmelee/rhwp' && github.event_name == 'pull_request' && github.head_ref == 'task/9913-share-bench-candidate' && github.run_attempt == 1 && needs.preflight.outputs.frontend_canvas_required == 'true' && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        if: ${{ github.repository == 'postmelee/rhwp' && github.event_name == 'pull_request' && github.head_ref == 'task/9913-share-r2-candidate' && github.run_attempt == 1 && needs.preflight.outputs.frontend_canvas_required == 'true' && steps.pdf-raster-runtime.outputs.available == 'true' }}
         run: cargo build --features native-skia --bin rhwp
 
       - name: Retrieve same-PR WASM package

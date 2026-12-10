@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    branches: [main, devel]
+    branches: [task/9913-share-bench-base]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths-ignore:
       # samples는 required Build & Test를 발행해야 하므로 preflight에서
@@ -1948,6 +1948,22 @@ jobs:
       - name: Build optimized WASM for frontend Canvas gates
         if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
         run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/frontend-canvas-build
+
+      - name: Prepare measured frontend WASM handoff
+        id: handoff
+        if: ${{ github.repository == 'postmelee/rhwp' && github.event_name == 'pull_request' && github.head_ref == 'task/9913-share-r2-candidate' && github.run_attempt == 1 && needs.preflight.outputs.frontend_canvas_required == 'true' && needs.preflight.outputs.render_required == 'true' }}
+        continue-on-error: true
+        run: python3 scripts/bench-share-wasm.py publish
+
+      - name: Upload measured frontend package
+        if: ${{ steps.handoff.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wasm-handoff-${{ github.event.pull_request.number }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wasm-handoff/
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

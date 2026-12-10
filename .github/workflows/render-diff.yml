@@ -1024,3 +1024,5 @@ jobs:
           if [ "$details_open" = true ]; then
             printf '</details>\n' >> "$GITHUB_STEP_SUMMARY"
           fi
+
+# #9913 fork benchmark marker: same source for independent and shared PRs.
