@@ -6,15 +6,10 @@ permissions:
   contents: read
 jobs:
   native-skia-tests:
-    name: Native Skia tests (${{ matrix.mode }})
+    name: Native Skia tests (same VM)
     if: github.repository == 'postmelee/rhwp'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        mode: [baseline, prebuild]
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -130,104 +125,30 @@ jobs:
       - name: Prepare derived Rust test suites
         run: node scripts/rust-test-suite-manifest.mjs --prepare
 
-      - name: Native Skia tests
+      - name: Candidate first, then baseline on the same VM
         env:
           TEST_PROFILE: release-test
-          NATIVE_VARIANT: ${{ matrix.mode }}
           CACHE_HIT: ${{ steps.native-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
-          report="$RUNNER_TEMP/native-bench"
-          mkdir -p "$report"
-          git rev-parse HEAD > "$report/head"
-          rustc -vV > "$report/rustc"
-          lscpu > "$report/cpu"
-          echo "${ImageOS:-unknown} ${ImageVersion:-unknown}" > "$report/image"
-          grep ^MemTotal /proc/meminfo > "$report/memory"
-          cat /sys/fs/cgroup/memory.max >> "$report/memory" || true
-          df -B1 --output=avail / > "$report/disk-before"
-          test "${CACHE_HIT:-false}" != true
-          if [[ -d target/release-test/deps ]]; then
-            echo 'Unexpected existing release-test target before cold run'
-            exit 1
-          fi
-          start=$(date +%s%N)
-          # Sample machine-wide available memory to detect concurrent compiler/linker pressure.
-          while :; do awk '/^MemAvailable:/ {print $2}' /proc/meminfo; sleep 1; done > "$report/available-kib" &
-          sampler=$!
-          trap 'kill "$sampler" 2>/dev/null || true' EXIT
-          /usr/bin/time -f 'elapsed_s=%e user_s=%U system_s=%S max_process_rss_kib=%M' -o "$report/resource.txt" \
-            bash --noprofile --norc -eo pipefail <<'NATIVE' 2>&1 | tee "$report/native.log"
-          if [[ "$NATIVE_VARIANT" == prebuild ]]; then
-            cargo test --locked --profile release-test --features native-skia --no-run --lib --test cli_exit_codes_native --test issue_1144_native --test regression_suite_019 --test regression_suite_003 --test regression_suite_012 --test regression_suite_005 --test regression_suite_001 --test regression_suite_010 --test regression_suite_022 --test regression_suite_006 --test regression_suite_016 --test regression_suite_027 --test regression_suite_013 --test regression_suite_011 --test regression_suite_004 --test regression_suite_020 --test regression_suite_015
-          fi
-          set -euo pipefail
-          case "${TEST_PROFILE}" in
-            release-test)
-              echo "profile=release-test event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
-              cargo test --profile release-test --features native-skia skia --lib --verbose
-              node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --profile release-test --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --profile release-test --features native-skia --verbose
-              ;;
-            release)
-              echo "profile=release event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
-              cargo test --release --features native-skia skia --lib --verbose
-              node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --release --features native-skia --verbose
-              node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --release --features native-skia --verbose
-              ;;
-            *)
-              echo "::error::Unknown test profile: ${TEST_PROFILE}"
-              exit 1
-              ;;
-          esac
-          NATIVE
-          end=$(date +%s%N)
-          echo "$((end-start))" > "$report/native-ns"
-          df -B1 --output=avail / > "$report/disk-after"
-          python3 scripts/ci-native-bench/verify.py "$report/native.log" > "$report/results.json"
+          for mode in prebuild baseline; do
+            begin=$(date +%s%N)
+            NATIVE_VARIANT="$mode" bash scripts/ci-native-bench/run.sh
+            echo "$(( $(date +%s%N) - begin ))" > "$RUNNER_TEMP/native-bench/$mode/variant-ns"
+          done
+          root="$RUNNER_TEMP/native-bench"
+          for identity in boot-id cgroup cgroup-ns cgroup-mounts cgroup-limits memory-total-kib image rustc cpu lock prepared-source crate-hashes results.json head; do
+            if [[ "$identity" == cpu ]]; then
+              diff <(grep -E '^(Model name|CPU\(s\)):' "$root/baseline/cpu") <(grep -E '^(Model name|CPU\(s\)):' "$root/prebuild/cpu")
+            else
+              diff "$root/baseline/$identity" "$root/prebuild/$identity"
+            fi
+          done
       - name: Upload measurements
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: native-10181-${{ matrix.mode }}
+          name: native-10181-same-vm
           path: ${{ runner.temp }}/native-bench/
           retention-days: 7
           if-no-files-found: error
