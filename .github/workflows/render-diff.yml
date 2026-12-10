@@ -2,7 +2,7 @@ name: Render Diff
 
 on:
   pull_request:
-    branches: [main, devel]
+    branches: [task/9915-gate-linux-base]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - 'AGENTS.md'
