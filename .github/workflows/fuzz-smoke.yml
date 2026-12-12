@@ -9,9 +9,8 @@ name: Fuzz smoke
 # DoS 수정은 M03-3 이후. OSS-Fuzz 등재는 M10. 왕복 정합성은 M04.
 
 on:
-  schedule:
-    # 다른 nightly(cache-generation-sweep 18:23, CodeQL 월 06:00)와 시각을 겹치지 않게 한다.
-    - cron: "41 2 * * *"
+  push:
+    branches: [task/9911-fuzz-cache-probe]
   workflow_dispatch:
     inputs:
       runner_image:
