@@ -1,0 +1,739 @@
+name: Archive C comparison 9911
+on:
+  push:
+    branches: [task/9911-archive-c-bench]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MODE: control
+      RHWP_SECURITY_SWEEP_SAMPLES_JSON: "[]"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edwardkim/rhwp
+          persist-credentials: false
+          ref: 46e99245f7e81b4b7aa80eef4c7185dd0947d545
+      - name: Measure Git transfer and runner
+        run: |
+          git count-objects -vH
+          du -sb .git/objects
+          lscpu | grep "Model name"
+          df -h /
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: nextest
+
+      - name: Prepare observer
+        run: |
+          cat > "$RUNNER_TEMP/observe.py" <<'TRACE'
+          """Fork-only measurement. Observe accesses under existing tracked directories."""
+          import ctypes
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import select
+          import struct
+          import subprocess
+          import threading
+
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "evidence"
+          output.mkdir(exist_ok=True)
+          import sys
+          phase=sys.argv[1]
+          tracked = {os.fsdecode(p) for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p}
+          present = {p for p in tracked if os.path.lexists(p)}
+          parents = {str(p) for file in present for p in Path(file).parents}
+          lib = ctypes.CDLL(None, use_errno=True)
+          fd = lib.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+          if fd < 0:
+              raise OSError(ctypes.get_errno(), "inotify_init1")
+          watches = {}
+          for parent in parents:
+              wd = lib.inotify_add_watch(fd, os.fsencode(parent), 0x01 | 0x20)
+              if wd < 0:
+                  raise OSError(ctypes.get_errno(), parent)
+              watches[wd] = Path(parent)
+          access, opened = set(), set()
+          errors = []
+          done = threading.Event()
+
+          def collect():
+              try:
+                  while True:
+                      if not select.select([fd], [], [], 0.1)[0]:
+                          if done.is_set():
+                              break
+                          continue
+                      buffers.append(os.read(fd, 1024 * 1024))
+              except Exception as exc:
+                  errors.append(str(exc))
+
+          buffers = []
+          observer = threading.Thread(target=collect)
+          observer.start()
+          commands = [["bash","-euo","pipefail",os.environ["RUNNER_TEMP"]+"/"+phase+".sh"]]
+          with (output / (phase+".log")).open("w") as log:
+              for command in commands:
+                  run=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
+                  if run.returncode:break
+          done.set()
+          observer.join()
+          os.close(fd)
+          for data in buffers:
+              pos = 0
+              while pos < len(data):
+                  wd, mask, _, length = struct.unpack_from("iIII", data, pos)
+                  pos += 16
+                  name = os.fsdecode(data[pos:pos+length].split(b"\0", 1)[0])
+                  pos += length
+                  if mask & 0x4000:
+                      raise RuntimeError("inotify queue overflow")
+                  if wd in watches and name:
+                      path = str(watches[wd] / name)
+                      if path in tracked and not (mask & 0x40000000):
+                          if mask & 1:
+                              access.add(path)
+                          if mask & 0x20:
+                              opened.add(path)
+
+          if errors:
+              raise RuntimeError(errors)
+          lines = (output / (phase+".log")).read_text().splitlines()
+          statuses = sorted([m.groups() for line in lines if (m := re.match(r"^\s*(PASS|SKIP|FAIL|LEAK|TIMEOUT)\s+\[[^\]]*\]\s+(\S+)\s+(.+?)\s*$", line))])
+          summary = next((line.strip() for line in reversed(lines) if "Summary [" in line), "")
+          print(summary, flush=True)
+          def manifest(paths):
+              return {p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() for p in sorted(paths)}
+          # Hosted Python 3.12. Hash after closing watches to avoid observing our own reads.
+          results = dict(head=subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+
+                         present=len(present), excluded=sorted(tracked-present), access=manifest(access),
+                         opened=manifest(opened), statuses=statuses, summary=summary, verdict=run.returncode)
+          (output / (phase+".json")).write_text(json.dumps(results))
+          if run.returncode or (phase=="test" and (not summary or not statuses)):
+              print("\n".join(lines[-30:]))
+              raise SystemExit(1)
+
+          TRACE
+          cat > "$RUNNER_TEMP/build.sh" <<'BUILD'
+          node scripts/rust-test-suite-manifest.mjs --prepare
+          duration_policy="$RUNNER_TEMP/policy.json"
+          node scripts/rust-test-suite-manifest.mjs --rebalance-by-duration "$duration_policy"
+          cargo_target_args=()
+          mapfile -t selected_targets< <(
+                         cargo metadata --no-deps --format-version 1 \
+                           | node scripts/select-nextest-archive-targets.mjs \
+                             --group "integration-c" \
+                             --policy "${duration_policy}" \
+                             --manifest tests/suites/manifest.json
+                       )
+                       if (( ${#selected_targets[@]} == 0 )); then
+                         echo "::error::integration target group selected no targets: integration-c"
+                         exit 1
+                       fi
+                       for target in "${selected_targets[@]}"; do
+                         cargo_target_args+=(--test "${target}")
+                       done
+
+          printf '%s\n' "${selected_targets[@]}" > "$RUNNER_TEMP/evidence/targets"
+          printf '%s\0' "${cargo_target_args[@]}" > "$RUNNER_TEMP/args"
+          if [[ "$MODE" == control ]]; then
+            cargo nextest archive --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --archive-file tests.tar.zst
+          fi
+          cargo nextest list --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --message-format json > "$RUNNER_TEMP/evidence/list.json"
+          node .github/scripts/count_nextest_runnable.mjs --input "$RUNNER_TEMP/evidence/list.json" > "$RUNNER_TEMP/evidence/expected"
+
+          BUILD
+          cat > "$RUNNER_TEMP/test.sh" <<'TEST'
+          if [[ "$MODE" == worker ]]; then
+            args=(--archive-file tests.tar.zst --workspace-remap . --extract-to .)
+          else
+            mapfile -d '' -t targets < "$RUNNER_TEMP/args"
+            args=(--package rhwp --cargo-profile release-test "${targets[@]}")
+          fi
+          cargo nextest run --profile ci-duration-observation "${args[@]}" --filterset 'all()' --partition hash:1/1 --no-tests fail --status-level skip --final-status-level none --color never 2>&1 | tee "$RUNNER_TEMP/nextest.log"
+          node scripts/collect-nextest-target-durations.mjs --archive-label c --input target/nextest/ci-duration-observation/junit.xml --output "$RUNNER_TEMP/evidence/target-durations-c.json"
+          cp target/nextest/ci-duration-observation/junit.xml "$RUNNER_TEMP/evidence/"
+          sed -nE 's/.*Summary .* ([0-9]+) tests? run.*/\1/p' "$RUNNER_TEMP/nextest.log" > "$RUNNER_TEMP/evidence/shard-count-c-1.txt"
+
+          TEST
+      - name: Read pinned duration policy
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/edwardkim/rhwp/fc7fa586d53f12b525eae5a1c14d4de40b8d20a0/nextest-target-duration-policy.json -o "$RUNNER_TEMP/policy.json"
+          sha256sum "$RUNNER_TEMP/policy.json"
+      - name: Build and inventory C
+        run: |
+          python3 "$RUNNER_TEMP/observe.py" build
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: test-archive-c
+          path: tests.tar.zst
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: evidence-control
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: error
+  worker:
+    needs: control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MODE: worker
+      RHWP_SECURITY_SWEEP_SAMPLES_JSON: "[]"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edwardkim/rhwp
+          persist-credentials: false
+          ref: 46e99245f7e81b4b7aa80eef4c7185dd0947d545
+      - name: Measure Git transfer and runner
+        run: |
+          git count-objects -vH
+          du -sb .git/objects
+          lscpu | grep "Model name"
+          df -h /
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: nextest
+
+      - name: Prepare observer
+        run: |
+          cat > "$RUNNER_TEMP/observe.py" <<'TRACE'
+          """Fork-only measurement. Observe accesses under existing tracked directories."""
+          import ctypes
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import select
+          import struct
+          import subprocess
+          import threading
+
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "evidence"
+          output.mkdir(exist_ok=True)
+          import sys
+          phase=sys.argv[1]
+          tracked = {os.fsdecode(p) for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p}
+          present = {p for p in tracked if os.path.lexists(p)}
+          parents = {str(p) for file in present for p in Path(file).parents}
+          lib = ctypes.CDLL(None, use_errno=True)
+          fd = lib.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+          if fd < 0:
+              raise OSError(ctypes.get_errno(), "inotify_init1")
+          watches = {}
+          for parent in parents:
+              wd = lib.inotify_add_watch(fd, os.fsencode(parent), 0x01 | 0x20)
+              if wd < 0:
+                  raise OSError(ctypes.get_errno(), parent)
+              watches[wd] = Path(parent)
+          access, opened = set(), set()
+          errors = []
+          done = threading.Event()
+
+          def collect():
+              try:
+                  while True:
+                      if not select.select([fd], [], [], 0.1)[0]:
+                          if done.is_set():
+                              break
+                          continue
+                      buffers.append(os.read(fd, 1024 * 1024))
+              except Exception as exc:
+                  errors.append(str(exc))
+
+          buffers = []
+          observer = threading.Thread(target=collect)
+          observer.start()
+          commands = [["bash","-euo","pipefail",os.environ["RUNNER_TEMP"]+"/"+phase+".sh"]]
+          with (output / (phase+".log")).open("w") as log:
+              for command in commands:
+                  run=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
+                  if run.returncode:break
+          done.set()
+          observer.join()
+          os.close(fd)
+          for data in buffers:
+              pos = 0
+              while pos < len(data):
+                  wd, mask, _, length = struct.unpack_from("iIII", data, pos)
+                  pos += 16
+                  name = os.fsdecode(data[pos:pos+length].split(b"\0", 1)[0])
+                  pos += length
+                  if mask & 0x4000:
+                      raise RuntimeError("inotify queue overflow")
+                  if wd in watches and name:
+                      path = str(watches[wd] / name)
+                      if path in tracked and not (mask & 0x40000000):
+                          if mask & 1:
+                              access.add(path)
+                          if mask & 0x20:
+                              opened.add(path)
+
+          if errors:
+              raise RuntimeError(errors)
+          lines = (output / (phase+".log")).read_text().splitlines()
+          statuses = sorted([m.groups() for line in lines if (m := re.match(r"^\s*(PASS|SKIP|FAIL|LEAK|TIMEOUT)\s+\[[^\]]*\]\s+(\S+)\s+(.+?)\s*$", line))])
+          summary = next((line.strip() for line in reversed(lines) if "Summary [" in line), "")
+          print(summary, flush=True)
+          def manifest(paths):
+              return {p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() for p in sorted(paths)}
+          # Hosted Python 3.12. Hash after closing watches to avoid observing our own reads.
+          results = dict(head=subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+
+                         present=len(present), excluded=sorted(tracked-present), access=manifest(access),
+                         opened=manifest(opened), statuses=statuses, summary=summary, verdict=run.returncode)
+          (output / (phase+".json")).write_text(json.dumps(results))
+          if run.returncode or (phase=="test" and (not summary or not statuses)):
+              print("\n".join(lines[-30:]))
+              raise SystemExit(1)
+
+          TRACE
+          cat > "$RUNNER_TEMP/build.sh" <<'BUILD'
+          node scripts/rust-test-suite-manifest.mjs --prepare
+          duration_policy="$RUNNER_TEMP/policy.json"
+          node scripts/rust-test-suite-manifest.mjs --rebalance-by-duration "$duration_policy"
+          cargo_target_args=()
+          mapfile -t selected_targets< <(
+                         cargo metadata --no-deps --format-version 1 \
+                           | node scripts/select-nextest-archive-targets.mjs \
+                             --group "integration-c" \
+                             --policy "${duration_policy}" \
+                             --manifest tests/suites/manifest.json
+                       )
+                       if (( ${#selected_targets[@]} == 0 )); then
+                         echo "::error::integration target group selected no targets: integration-c"
+                         exit 1
+                       fi
+                       for target in "${selected_targets[@]}"; do
+                         cargo_target_args+=(--test "${target}")
+                       done
+
+          printf '%s\n' "${selected_targets[@]}" > "$RUNNER_TEMP/evidence/targets"
+          printf '%s\0' "${cargo_target_args[@]}" > "$RUNNER_TEMP/args"
+          if [[ "$MODE" == control ]]; then
+            cargo nextest archive --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --archive-file tests.tar.zst
+          fi
+          cargo nextest list --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --message-format json > "$RUNNER_TEMP/evidence/list.json"
+          node .github/scripts/count_nextest_runnable.mjs --input "$RUNNER_TEMP/evidence/list.json" > "$RUNNER_TEMP/evidence/expected"
+
+          BUILD
+          cat > "$RUNNER_TEMP/test.sh" <<'TEST'
+          if [[ "$MODE" == worker ]]; then
+            args=(--archive-file tests.tar.zst --workspace-remap . --extract-to .)
+          else
+            mapfile -d '' -t targets < "$RUNNER_TEMP/args"
+            args=(--package rhwp --cargo-profile release-test "${targets[@]}")
+          fi
+          cargo nextest run --profile ci-duration-observation "${args[@]}" --filterset 'all()' --partition hash:1/1 --no-tests fail --status-level skip --final-status-level none --color never 2>&1 | tee "$RUNNER_TEMP/nextest.log"
+          node scripts/collect-nextest-target-durations.mjs --archive-label c --input target/nextest/ci-duration-observation/junit.xml --output "$RUNNER_TEMP/evidence/target-durations-c.json"
+          cp target/nextest/ci-duration-observation/junit.xml "$RUNNER_TEMP/evidence/"
+          sed -nE 's/.*Summary .* ([0-9]+) tests? run.*/\1/p' "$RUNNER_TEMP/nextest.log" > "$RUNNER_TEMP/evidence/shard-count-c-1.txt"
+
+          TEST
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: test-archive-c
+      - name: Run C and collect durations
+        run: |
+          python3 "$RUNNER_TEMP/observe.py" test
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: evidence-worker
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: error
+  direct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MODE: direct
+      RHWP_SECURITY_SWEEP_SAMPLES_JSON: "[]"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edwardkim/rhwp
+          persist-credentials: false
+          ref: 46e99245f7e81b4b7aa80eef4c7185dd0947d545
+      - name: Measure Git transfer and runner
+        run: |
+          git count-objects -vH
+          du -sb .git/objects
+          lscpu | grep "Model name"
+          df -h /
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: nextest
+
+      - name: Prepare observer
+        run: |
+          cat > "$RUNNER_TEMP/observe.py" <<'TRACE'
+          """Fork-only measurement. Observe accesses under existing tracked directories."""
+          import ctypes
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import select
+          import struct
+          import subprocess
+          import threading
+
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "evidence"
+          output.mkdir(exist_ok=True)
+          import sys
+          phase=sys.argv[1]
+          tracked = {os.fsdecode(p) for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p}
+          present = {p for p in tracked if os.path.lexists(p)}
+          parents = {str(p) for file in present for p in Path(file).parents}
+          lib = ctypes.CDLL(None, use_errno=True)
+          fd = lib.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+          if fd < 0:
+              raise OSError(ctypes.get_errno(), "inotify_init1")
+          watches = {}
+          for parent in parents:
+              wd = lib.inotify_add_watch(fd, os.fsencode(parent), 0x01 | 0x20)
+              if wd < 0:
+                  raise OSError(ctypes.get_errno(), parent)
+              watches[wd] = Path(parent)
+          access, opened = set(), set()
+          errors = []
+          done = threading.Event()
+
+          def collect():
+              try:
+                  while True:
+                      if not select.select([fd], [], [], 0.1)[0]:
+                          if done.is_set():
+                              break
+                          continue
+                      buffers.append(os.read(fd, 1024 * 1024))
+              except Exception as exc:
+                  errors.append(str(exc))
+
+          buffers = []
+          observer = threading.Thread(target=collect)
+          observer.start()
+          commands = [["bash","-euo","pipefail",os.environ["RUNNER_TEMP"]+"/"+phase+".sh"]]
+          with (output / (phase+".log")).open("w") as log:
+              for command in commands:
+                  run=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
+                  if run.returncode:break
+          done.set()
+          observer.join()
+          os.close(fd)
+          for data in buffers:
+              pos = 0
+              while pos < len(data):
+                  wd, mask, _, length = struct.unpack_from("iIII", data, pos)
+                  pos += 16
+                  name = os.fsdecode(data[pos:pos+length].split(b"\0", 1)[0])
+                  pos += length
+                  if mask & 0x4000:
+                      raise RuntimeError("inotify queue overflow")
+                  if wd in watches and name:
+                      path = str(watches[wd] / name)
+                      if path in tracked and not (mask & 0x40000000):
+                          if mask & 1:
+                              access.add(path)
+                          if mask & 0x20:
+                              opened.add(path)
+
+          if errors:
+              raise RuntimeError(errors)
+          lines = (output / (phase+".log")).read_text().splitlines()
+          statuses = sorted([m.groups() for line in lines if (m := re.match(r"^\s*(PASS|SKIP|FAIL|LEAK|TIMEOUT)\s+\[[^\]]*\]\s+(\S+)\s+(.+?)\s*$", line))])
+          summary = next((line.strip() for line in reversed(lines) if "Summary [" in line), "")
+          print(summary, flush=True)
+          def manifest(paths):
+              return {p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() for p in sorted(paths)}
+          # Hosted Python 3.12. Hash after closing watches to avoid observing our own reads.
+          results = dict(head=subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+
+                         present=len(present), excluded=sorted(tracked-present), access=manifest(access),
+                         opened=manifest(opened), statuses=statuses, summary=summary, verdict=run.returncode)
+          (output / (phase+".json")).write_text(json.dumps(results))
+          if run.returncode or (phase=="test" and (not summary or not statuses)):
+              print("\n".join(lines[-30:]))
+              raise SystemExit(1)
+
+          TRACE
+          cat > "$RUNNER_TEMP/build.sh" <<'BUILD'
+          node scripts/rust-test-suite-manifest.mjs --prepare
+          duration_policy="$RUNNER_TEMP/policy.json"
+          node scripts/rust-test-suite-manifest.mjs --rebalance-by-duration "$duration_policy"
+          cargo_target_args=()
+          mapfile -t selected_targets< <(
+                         cargo metadata --no-deps --format-version 1 \
+                           | node scripts/select-nextest-archive-targets.mjs \
+                             --group "integration-c" \
+                             --policy "${duration_policy}" \
+                             --manifest tests/suites/manifest.json
+                       )
+                       if (( ${#selected_targets[@]} == 0 )); then
+                         echo "::error::integration target group selected no targets: integration-c"
+                         exit 1
+                       fi
+                       for target in "${selected_targets[@]}"; do
+                         cargo_target_args+=(--test "${target}")
+                       done
+
+          printf '%s\n' "${selected_targets[@]}" > "$RUNNER_TEMP/evidence/targets"
+          printf '%s\0' "${cargo_target_args[@]}" > "$RUNNER_TEMP/args"
+          if [[ "$MODE" == control ]]; then
+            cargo nextest archive --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --archive-file tests.tar.zst
+          fi
+          cargo nextest list --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --message-format json > "$RUNNER_TEMP/evidence/list.json"
+          node .github/scripts/count_nextest_runnable.mjs --input "$RUNNER_TEMP/evidence/list.json" > "$RUNNER_TEMP/evidence/expected"
+
+          BUILD
+          cat > "$RUNNER_TEMP/test.sh" <<'TEST'
+          if [[ "$MODE" == worker ]]; then
+            args=(--archive-file tests.tar.zst --workspace-remap . --extract-to .)
+          else
+            mapfile -d '' -t targets < "$RUNNER_TEMP/args"
+            args=(--package rhwp --cargo-profile release-test "${targets[@]}")
+          fi
+          cargo nextest run --profile ci-duration-observation "${args[@]}" --filterset 'all()' --partition hash:1/1 --no-tests fail --status-level skip --final-status-level none --color never 2>&1 | tee "$RUNNER_TEMP/nextest.log"
+          node scripts/collect-nextest-target-durations.mjs --archive-label c --input target/nextest/ci-duration-observation/junit.xml --output "$RUNNER_TEMP/evidence/target-durations-c.json"
+          cp target/nextest/ci-duration-observation/junit.xml "$RUNNER_TEMP/evidence/"
+          sed -nE 's/.*Summary .* ([0-9]+) tests? run.*/\1/p' "$RUNNER_TEMP/nextest.log" > "$RUNNER_TEMP/evidence/shard-count-c-1.txt"
+
+          TEST
+      - name: Read pinned duration policy
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/edwardkim/rhwp/fc7fa586d53f12b525eae5a1c14d4de40b8d20a0/nextest-target-duration-policy.json -o "$RUNNER_TEMP/policy.json"
+          sha256sum "$RUNNER_TEMP/policy.json"
+      - name: Build and inventory C
+        run: |
+          python3 "$RUNNER_TEMP/observe.py" build
+      - name: Run C and collect durations
+        run: |
+          python3 "$RUNNER_TEMP/observe.py" test
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: evidence-direct
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: error
+  sparse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MODE: sparse
+      RHWP_SECURITY_SWEEP_SAMPLES_JSON: "[]"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edwardkim/rhwp
+          persist-credentials: false
+          ref: 46e99245f7e81b4b7aa80eef4c7185dd0947d545
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
+      - name: Measure Git transfer and runner
+        run: |
+          git count-objects -vH
+          du -sb .git/objects
+          lscpu | grep "Model name"
+          df -h /
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: nextest
+
+      - name: Prepare observer
+        run: |
+          cat > "$RUNNER_TEMP/observe.py" <<'TRACE'
+          """Fork-only measurement. Observe accesses under existing tracked directories."""
+          import ctypes
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import select
+          import struct
+          import subprocess
+          import threading
+
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "evidence"
+          output.mkdir(exist_ok=True)
+          import sys
+          phase=sys.argv[1]
+          tracked = {os.fsdecode(p) for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p}
+          present = {p for p in tracked if os.path.lexists(p)}
+          parents = {str(p) for file in present for p in Path(file).parents}
+          lib = ctypes.CDLL(None, use_errno=True)
+          fd = lib.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+          if fd < 0:
+              raise OSError(ctypes.get_errno(), "inotify_init1")
+          watches = {}
+          for parent in parents:
+              wd = lib.inotify_add_watch(fd, os.fsencode(parent), 0x01 | 0x20)
+              if wd < 0:
+                  raise OSError(ctypes.get_errno(), parent)
+              watches[wd] = Path(parent)
+          access, opened = set(), set()
+          errors = []
+          done = threading.Event()
+
+          def collect():
+              try:
+                  while True:
+                      if not select.select([fd], [], [], 0.1)[0]:
+                          if done.is_set():
+                              break
+                          continue
+                      buffers.append(os.read(fd, 1024 * 1024))
+              except Exception as exc:
+                  errors.append(str(exc))
+
+          buffers = []
+          observer = threading.Thread(target=collect)
+          observer.start()
+          commands = [["bash","-euo","pipefail",os.environ["RUNNER_TEMP"]+"/"+phase+".sh"]]
+          with (output / (phase+".log")).open("w") as log:
+              for command in commands:
+                  run=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
+                  if run.returncode:break
+          done.set()
+          observer.join()
+          os.close(fd)
+          for data in buffers:
+              pos = 0
+              while pos < len(data):
+                  wd, mask, _, length = struct.unpack_from("iIII", data, pos)
+                  pos += 16
+                  name = os.fsdecode(data[pos:pos+length].split(b"\0", 1)[0])
+                  pos += length
+                  if mask & 0x4000:
+                      raise RuntimeError("inotify queue overflow")
+                  if wd in watches and name:
+                      path = str(watches[wd] / name)
+                      if path in tracked and not (mask & 0x40000000):
+                          if mask & 1:
+                              access.add(path)
+                          if mask & 0x20:
+                              opened.add(path)
+
+          if errors:
+              raise RuntimeError(errors)
+          lines = (output / (phase+".log")).read_text().splitlines()
+          statuses = sorted([m.groups() for line in lines if (m := re.match(r"^\s*(PASS|SKIP|FAIL|LEAK|TIMEOUT)\s+\[[^\]]*\]\s+(\S+)\s+(.+?)\s*$", line))])
+          summary = next((line.strip() for line in reversed(lines) if "Summary [" in line), "")
+          print(summary, flush=True)
+          def manifest(paths):
+              return {p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() for p in sorted(paths)}
+          # Hosted Python 3.12. Hash after closing watches to avoid observing our own reads.
+          results = dict(head=subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+
+                         present=len(present), excluded=sorted(tracked-present), access=manifest(access),
+                         opened=manifest(opened), statuses=statuses, summary=summary, verdict=run.returncode)
+          (output / (phase+".json")).write_text(json.dumps(results))
+          if run.returncode or (phase=="test" and (not summary or not statuses)):
+              print("\n".join(lines[-30:]))
+              raise SystemExit(1)
+
+          TRACE
+          cat > "$RUNNER_TEMP/build.sh" <<'BUILD'
+          node scripts/rust-test-suite-manifest.mjs --prepare
+          duration_policy="$RUNNER_TEMP/policy.json"
+          node scripts/rust-test-suite-manifest.mjs --rebalance-by-duration "$duration_policy"
+          cargo_target_args=()
+          mapfile -t selected_targets< <(
+                         cargo metadata --no-deps --format-version 1 \
+                           | node scripts/select-nextest-archive-targets.mjs \
+                             --group "integration-c" \
+                             --policy "${duration_policy}" \
+                             --manifest tests/suites/manifest.json
+                       )
+                       if (( ${#selected_targets[@]} == 0 )); then
+                         echo "::error::integration target group selected no targets: integration-c"
+                         exit 1
+                       fi
+                       for target in "${selected_targets[@]}"; do
+                         cargo_target_args+=(--test "${target}")
+                       done
+
+          printf '%s\n' "${selected_targets[@]}" > "$RUNNER_TEMP/evidence/targets"
+          printf '%s\0' "${cargo_target_args[@]}" > "$RUNNER_TEMP/args"
+          if [[ "$MODE" == control ]]; then
+            cargo nextest archive --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --archive-file tests.tar.zst
+          fi
+          cargo nextest list --package rhwp --cargo-profile release-test "${cargo_target_args[@]}" --message-format json > "$RUNNER_TEMP/evidence/list.json"
+          node .github/scripts/count_nextest_runnable.mjs --input "$RUNNER_TEMP/evidence/list.json" > "$RUNNER_TEMP/evidence/expected"
+
+          BUILD
+          cat > "$RUNNER_TEMP/test.sh" <<'TEST'
+          if [[ "$MODE" == worker ]]; then
+            args=(--archive-file tests.tar.zst --workspace-remap . --extract-to .)
+          else
+            mapfile -d '' -t targets < "$RUNNER_TEMP/args"
+            args=(--package rhwp --cargo-profile release-test "${targets[@]}")
+          fi
+          cargo nextest run --profile ci-duration-observation "${args[@]}" --filterset 'all()' --partition hash:1/1 --no-tests fail --status-level skip --final-status-level none --color never 2>&1 | tee "$RUNNER_TEMP/nextest.log"
+          node scripts/collect-nextest-target-durations.mjs --archive-label c --input target/nextest/ci-duration-observation/junit.xml --output "$RUNNER_TEMP/evidence/target-durations-c.json"
+          cp target/nextest/ci-duration-observation/junit.xml "$RUNNER_TEMP/evidence/"
+          sed -nE 's/.*Summary .* ([0-9]+) tests? run.*/\1/p' "$RUNNER_TEMP/nextest.log" > "$RUNNER_TEMP/evidence/shard-count-c-1.txt"
+
+          TEST
+      - name: Read pinned duration policy
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/edwardkim/rhwp/fc7fa586d53f12b525eae5a1c14d4de40b8d20a0/nextest-target-duration-policy.json -o "$RUNNER_TEMP/policy.json"
+          sha256sum "$RUNNER_TEMP/policy.json"
+      - name: Build and inventory C
+        run: |
+          python3 "$RUNNER_TEMP/observe.py" build
+      - name: Run C and collect durations
+        run: |
+          python3 "$RUNNER_TEMP/observe.py" test
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: evidence-sparse
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: error
