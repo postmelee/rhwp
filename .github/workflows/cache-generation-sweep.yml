@@ -1,4 +1,4 @@
-name: Cache Generation Sweep
+name: Cache pressure dry run 9911
 
 # [#3684] Actions cache 세대 누적 정리.
 #
@@ -27,17 +27,15 @@ name: Cache Generation Sweep
 #
 # 안전 경계:
 # - checkout 하지 않고 PR 코드를 실행하지 않는다.
-# - 권한은 `actions: write` 와 ref 목록 조회용 `contents: read` 뿐이다.
+# - 권한은 `actions: read` 와 ref 목록 조회용 `contents: read` 뿐이다.
 # - 열린 PR 의 ref 캐시는 건드리지 않는다(머지 전 재사용 대상).
 # - 기본 정리는 그룹별 최신 KEEP_GENERATIONS개, 용량 정리는 최소 최신 유효본을 보호한다.
 # - 살아 있는 ref 목록 수집이 비거나 실패하면 고아 정리를 통째로 건너뛴다. 목록을
 #   못 믿는 상태에서 삭제하면 전량 삭제가 되기 때문이다(fail-closed).
 
 on:
-  schedule:
-    # 기존 정리와 용량 정리는 같은 동시 실행 그룹에서 별도 실행한다.
-    - cron: "23 18 * * *"
-    - cron: "23 6 * * *"
+  push:
+    branches: [task/9911-cache-pressure-probe]
   workflow_dispatch:
     inputs:
       mode:
@@ -63,7 +61,7 @@ on:
         type: boolean
 
 permissions:
-  actions: write
+  actions: read
   contents: read
 
 concurrency:
@@ -87,8 +85,8 @@ jobs:
           #   cron 기본 false → `event == 'workflow_dispatch' && inputs.x`
           #   cron 기본 true  → `event != 'workflow_dispatch' || inputs.x`
           # 후자의 선례는 npm-publish.yml 의 `publish_extensions` 다.
-          MODE: ${{ github.event.schedule == '23 6 * * *' && 'pressure' || inputs.mode || 'generations' }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          MODE: pressure
+          DRY_RUN: 'true'
           SWEEP_ORPHAN_REFS: ${{ github.event_name != 'workflow_dispatch' || inputs.sweep_orphan_refs }}
           # string 입력은 빈 값이 falsy 라 fallback 관용구가 유효하다.
           KEEP_GENERATIONS: ${{ github.event_name == 'workflow_dispatch' && inputs.keep_generations || '2' }}
