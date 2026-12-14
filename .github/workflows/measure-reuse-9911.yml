@@ -1,0 +1,600 @@
+name: CI reuse boundary experiment 9911
+on:
+  push:
+    branches: [task/9911-reuse-boundary-guard]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Check boundaries and compare public candidate results
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          retries: 3
+          script: |
+            const assert = require('node:assert/strict');
+            const owner='edwardkim',repo='rhwp', real=github;
+            const actions=real.rest.actions;
+            let count=0;
+            real.hook.before('request',()=>{count++});
+            const src='4abdaf32069a96b6942ab1a6d130f99f2935d611';
+            const begin=Date.now();
+            const testContext = pr => ({repo:{owner,repo}, eventName:'pull_request',payload:{pull_request:pr}});
+            async function detect(github,context,core,narrow,probe) {
+            const allowedConclusions = new Set(['success', 'skipped', 'neutral']);
+            const { owner, repo } = context.repo;
+            const renderContractPaths = new Set([
+              'mydocs/tech/canvaskit-parity-implementation.md',
+              'mydocs/tech/text-ir-v2.md',
+            ]);
+            
+            function setResult(fastPass, reason, candidateSha = '') {
+              core.setOutput('fast_pass', fastPass ? 'true' : 'false');
+              core.setOutput('reason', reason);
+              core.setOutput('candidate_sha', candidateSha);
+              core.info(`fast_pass=${fastPass} reason=${reason} candidate_sha=${candidateSha}`);
+            }
+            
+            function setPendingBaseMergeResult(reason, candidateSha, mergeSha, sourceParentSha) {
+              core.setOutput('fast_pass', 'pending-base-merge-tree');
+              core.setOutput('reason', reason);
+              core.setOutput('candidate_sha', candidateSha);
+              core.setOutput('base_merge_sha', mergeSha);
+              core.setOutput('source_parent_sha', sourceParentSha);
+              core.info(
+                `fast_pass=pending-base-merge-tree reason=${reason} candidate_sha=${candidateSha} `
+                + `base_merge_sha=${mergeSha} source_parent_sha=${sourceParentSha}`,
+              );
+            }
+            
+            function isAllowedReviewPath(file) {
+              const filename = file.filename;
+              if (file.previous_filename && (
+                !file.previous_filename.startsWith('mydocs/')
+                || renderContractPaths.has(file.previous_filename)
+              )) {
+                return false;
+              }
+              if (filename === 'AGENTS.md' || filename === 'CLAUDE.md') {
+                return !file.previous_filename
+                  && (file.status === 'added' || file.status === 'modified');
+              }
+              if (filename.startsWith('mydocs/') && !renderContractPaths.has(filename)) {
+                return true;
+              }
+              if (isPdfReferencePath(filename)) {
+                return file.status === 'added' || file.status === 'modified';
+              }
+              if (file.status !== 'added') {
+                return false;
+              }
+              return isSampleReferencePath(filename);
+            }
+            
+            function isSampleReferencePath(filename) {
+              return (
+                filename.startsWith('samples/')
+                && (
+                  filename.endsWith('.pdf')
+                  || filename.endsWith('.png')
+                )
+              );
+            }
+            
+            function isPdfReferencePath(filename) {
+              const pdfPrefixes = ['pdf/'];
+              return (
+                pdfPrefixes.some((prefix) => filename.startsWith(prefix))
+                && filename.endsWith('.pdf')
+              );
+            }
+            
+            function isReviewReferencePath(filename) {
+              return isSampleReferencePath(filename) || isPdfReferencePath(filename);
+            }
+            
+            function isReviewReferenceFile(file) {
+              const filename = file.filename;
+              if (isPdfReferencePath(filename)) {
+                return file.status === 'added' || file.status === 'modified';
+              }
+              return file.status === 'added' && isSampleReferencePath(filename);
+            }
+            
+            function reviewOnlyLabel(files) {
+              const hasReferenceArtifact = files.some((file) => isReviewReferenceFile(file));
+              return hasReferenceArtifact ? 'review-reference-only' : 'mydocs-only';
+            }
+            
+            function isCurrentBaseUpdateMerge(commit, baseSha) {
+              const parents = commit.parents || [];
+              return parents.length === 2
+                && parents.filter((parent) => parent.sha === baseSha).length === 1;
+            }
+            
+            function isCiExecutionPath(filename) {
+              return filename.startsWith('.github/workflows/')
+                || filename.startsWith('.github/actions/')
+                || filename === 'scripts/ci-impact-classifier.cjs'
+                || filename === 'scripts/frontend-canvas-gates.mjs'
+                || filename === 'scripts/ci-impact-policy.cjs'
+                || filename === 'scripts/verify_review_only_merge_resolution.py';
+            }
+            
+            function latestRun(runs) {
+              return runs
+                .slice()
+                .sort((a, b) => {
+                  const bTime = Date.parse(b.completed_at || b.started_at || b.created_at || 0);
+                  const aTime = Date.parse(a.completed_at || a.started_at || a.created_at || 0);
+                  return bTime - aTime;
+                })[0];
+            }
+            
+            async function hasTrustedReviewReuse(pr) {
+              if (pr.base?.ref !== 'devel' || pr.base?.repo?.full_name !== `${owner}/${repo}`
+                || pr.head?.repo?.full_name !== `${owner}/${repo}`) return false;
+              for (let attempt = 0; attempt < 7; attempt += 1) {
+                const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, {
+                  owner,
+                  repo,
+                  ref: pr.head.sha,
+                  per_page: 100,
+                });
+                const latest = statuses
+                  .filter((status) => status.context === 'CI Impact Policy')
+                  .sort((left, right) => Number(right.id || 0) - Number(left.id || 0))[0];
+                if (latest) {
+                  const entries = String(latest.description || '').split(';').map((part) => {
+                    const separator = part.indexOf('=');
+                    return separator > 0
+                      ? [part.slice(0, separator), part.slice(separator + 1)]
+                      : ['', ''];
+                  });
+                  const fields = new Map(entries);
+                  if (entries.length !== fields.size || entries.some(([key, value]) => !key || !value)) return false;
+                  const expectedFields = [
+                    'v', 'cv', 'mode', 'rfp', 'wf', 'rust', 'fe', 'fc', 'render', 'skia', 'ql', 'b',
+                  ];
+                  const target = String(latest.target_url || '').match(/\/actions\/runs\/(\d+)$/);
+                  if (
+                    latest.state === 'success'
+                    && latest.creator?.login === 'github-actions[bot]'
+                    && fields.size === expectedFields.length
+                    && expectedFields.every((field) => fields.has(field))
+                    && fields.get('v') === '9'
+                    && fields.get('rfp') === '1'
+                    && fields.get('b') === pr.base.sha
+                    && target
+                  ) {
+                    const response = await github.rest.actions.getWorkflowRun({
+                      owner,
+                      repo,
+                      run_id: Number(target[1]),
+                    });
+                    const run = response.data;
+                    if (
+                      run.name === 'CI Impact Policy Controller'
+                      && String(run.path || '').split('@')[0] === '.github/workflows/ci-impact-policy.yml'
+                      && run.event === 'pull_request_target'
+                      && run.repository?.full_name === `${owner}/${repo}`
+                      && !(run.status === 'completed' && run.conclusion !== 'success')
+                    ) return true;
+                  }
+                  return false;
+                }
+                if (attempt < 6) await new Promise((resolve) => setTimeout(resolve, 5000));
+              }
+              return false;
+            }
+            
+            async function buildResult(candidateSha, pr) {
+              const common={owner,repo,workflow_id:'ci.yml',event:'pull_request'};
+              const oldList=()=>github.paginate(github.rest.actions.listWorkflowRuns,{...common,per_page:100});
+              async function scoped(){
+                const {data}=await github.rest.actions.listWorkflowRuns({...common,per_page:100,head_sha:candidateSha});
+                const rows=data.workflow_runs;
+                if (!Array.isArray(rows) || data.incomplete_results || !Number.isSafeInteger(data.total_count)
+                   || rows.length!==data.total_count || rows.length>100 || rows.some(r=>r.head_sha!==candidateSha)) {
+                  throw new Error('incomplete-scope');
+                }
+                if(narrow==='raw' || !rows.length) return rows;
+                const {data:edge}=await github.rest.actions.listWorkflowRuns({...common,page:1000,per_page:1});
+                if (!Number.isSafeInteger(edge.total_count) || edge.total_count<rows.length || edge.incomplete_results ||
+                    !Array.isArray(edge.workflow_runs) || edge.workflow_runs.length!==Number(edge.total_count>=1000)) {
+                  throw new Error('invalid-boundary-page');
+                }
+                if (edge.total_count<1000) return rows;
+                const cutoff=Date.parse(edge.workflow_runs[0].created_at);
+                if(!Number.isFinite(cutoff)) throw new Error('invalid-boundary-time');
+                if(rows.some(r=>!(Date.parse(r.created_at)>cutoff))) return oldList();
+                return rows;
+              }
+              const workflowRuns=narrow ? await scoped() : await oldList();
+              const workflowRun = latestRun(workflowRuns.filter((run) => (
+                run.path === '.github/workflows/ci.yml'
+                && run.event === 'pull_request'
+                && run.head_sha === candidateSha
+                && run.head_branch === pr.head.ref
+                && run.head_repository?.id === pr.head.repo?.id
+              )));
+              if (!workflowRun) {
+                return { state: 'missing', reason: `missing-build-and-test:${candidateSha}` };
+              }
+              const runCreatedAt = Date.parse(workflowRun.created_at);
+              const pullCreatedAt = Date.parse(pr.created_at);
+              if (!Number.isFinite(runCreatedAt)
+                || !Number.isFinite(pullCreatedAt)
+                || runCreatedAt < pullCreatedAt) {
+                return { state: 'failed', reason: 'ci-workflow-pr-identity-mismatch' };
+              }
+              if (workflowRun.status !== 'completed') {
+                return {
+                  state: 'pending',
+                  reason: `build-and-test-workflow-not-completed:${workflowRun.status}`,
+                };
+              }
+            
+              if (workflowRun.conclusion !== 'success') {
+                return { state: 'failed', reason: `workflow-not-success:${workflowRun.conclusion}` };
+              }
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                owner,
+                repo,
+                run_id: workflowRun.id,
+                filter: 'latest',
+                per_page: 100,
+              });
+              const buildRun = latestRun(jobs.filter((job) => job.name === 'Build & Test'));
+              if (!buildRun) {
+                return { state: 'missing', reason: `missing-build-and-test-job:${candidateSha}` };
+              }
+              if (buildRun.status !== 'completed') {
+                return {
+                  state: 'pending',
+                  reason: `build-and-test-not-completed:${buildRun.status}`,
+                };
+              }
+              if (!allowedConclusions.has(buildRun.conclusion)) {
+                return {
+                  state: 'failed',
+                  reason: `build-and-test-not-green:${buildRun.conclusion}`,
+                };
+              }
+              return { state: 'green', conclusion: buildRun.conclusion };
+            }
+            
+            if (probe) return buildResult(probe,context.payload.pull_request);
+            try {
+              if (context.eventName !== 'pull_request') {
+                setResult(false, 'not-pull-request');
+                return;
+              }
+            
+              const pr = context.payload.pull_request;
+              const prFiles = await github.paginate(github.rest.pulls.listFiles, {
+                owner,
+                repo,
+                pull_number: pr.number,
+                per_page: 100,
+              });
+              // REST 목록은 최대 3,000개이므로 전체 변경 수와 맞을 때만 좁게 판정한다.
+              const expectedPrFileCount = pr.changed_files;
+              if (!Number.isSafeInteger(expectedPrFileCount)
+                || expectedPrFileCount < 0
+                || prFiles.length !== expectedPrFileCount) {
+                setResult(false, 'pull-file-list-incomplete');
+                return;
+              }
+              const hasCiExecutionSurfaceChange = prFiles.some((file) => (
+                isCiExecutionPath(file.filename)
+                || isCiExecutionPath(file.previous_filename || '')
+              ));
+              if (hasCiExecutionSurfaceChange && !await hasTrustedReviewReuse(pr)) {
+                setResult(false, 'ci-execution-surface-change');
+                return;
+              }
+              if (hasCiExecutionSurfaceChange) {
+                core.info('trusted controller authorized enforcement-change review reuse');
+              }
+              if (prFiles.length > 0 && prFiles.every((file) => isAllowedReviewPath(file))) {
+                core.info(`all PR files are review-only; using base SHA ${pr.base.sha}`);
+                setResult(true, 'all-review-only-no-code-impact', pr.base.sha);
+                return;
+              }
+            
+              const commits = await github.paginate(github.rest.pulls.listCommits, {
+                owner,
+                repo,
+                pull_number: pr.number,
+                per_page: 100,
+              });
+            
+              if (commits.length === 0) {
+                setResult(false, 'no-pr-commits');
+                return;
+              }
+            
+              const latestCommit = commits.at(-1);
+              const latestCommitSha = latestCommit.sha;
+              if (latestCommitSha !== pr.head.sha) {
+                setResult(false, 'review-tail-parent-mismatch');
+                return;
+              }
+              if (isCurrentBaseUpdateMerge(latestCommit, pr.base.sha)) {
+                if (prFiles.some((file) => isCiExecutionPath(file.filename))) {
+                  setResult(false, 'current-base-source-ci-execution-change');
+                  return;
+                }
+                const sourceParent = latestCommit.parents.find(
+                  (parent) => parent.sha !== pr.base.sha,
+                );
+                if (!sourceParent) {
+                  setResult(false, 'current-base-source-parent-unavailable');
+                  return;
+                }
+                const sourceResult = await buildResult(sourceParent.sha, pr);
+                if (sourceResult.state === 'green') {
+                  setPendingBaseMergeResult(
+                    `direct-source-build-and-test-green:${sourceResult.conclusion}`,
+                    sourceParent.sha,
+                    latestCommitSha,
+                    sourceParent.sha,
+                  );
+                  return;
+                }
+                setResult(false, `direct-source-${sourceResult.reason}`, sourceParent.sha);
+                return;
+              }
+            
+              const reviewOnlyCandidates = [];
+              const candidatesContainingBase = new Set();
+              let baseMergeCandidateIndex = -1;
+              let codeCandidateSha = '';
+              let baseMergeBridge = null;
+              let expectedSha = pr.head.sha;
+            
+              for (let index = commits.length - 1; index >= 0; index -= 1) {
+                const commit = commits[index];
+                const sha = commit.sha;
+                const parents = commit.parents || [];
+                if (sha !== expectedSha) {
+                  setResult(false, 'review-tail-parent-mismatch');
+                  return;
+                }
+                if (isCurrentBaseUpdateMerge(commit, pr.base.sha)) {
+                  if (baseMergeBridge) {
+                    setResult(false, `multiple-current-base-update-merges:${sha}`);
+                    return;
+                  }
+                  const sourceParent = parents.find((parent) => parent.sha !== pr.base.sha);
+                  baseMergeBridge = { mergeSha: sha, sourceParentSha: sourceParent.sha };
+                  expectedSha = sourceParent.sha;
+                  // The merge can itself have a green run; do not only search its source parent.
+                  baseMergeCandidateIndex = reviewOnlyCandidates.length;
+                  for (const candidateSha of reviewOnlyCandidates) {
+                    candidatesContainingBase.add(candidateSha);
+                  }
+                  candidatesContainingBase.add(sha);
+                  core.info(`including current-base update merge bridge ${sha}`);
+                  continue;
+                }
+                // 300개를 넘는 증적 커밋도 끝까지 읽는다. API 상한에서는 전체 CI로 돌아간다.
+                const files = await github.paginate(github.rest.repos.getCommit, {
+                  owner, repo, ref: sha, per_page: 100,
+                }, ({ data }) => {
+                  if (data.sha !== sha || !Array.isArray(data.files) || !data.files.length) {
+                    throw new Error(`unusable-commit-file-page:${sha}`);
+                  }
+                  return data.files;
+                });
+                if (files.length === 0 || files.length >= 3000
+                  || files.some((file) => !file?.filename)
+                  || new Set(files.map((file) => file.filename)).size !== files.length) {
+                  setResult(false, `unusable-file-list:${sha}`);
+                  return;
+                }
+            
+                const reviewOnly = files.every((file) => isAllowedReviewPath(file));
+                if (reviewOnly) {
+                  if (parents.length === 1 && /^[0-9a-f]{40}$/.test(parents[0]?.sha || '')) {
+                    reviewOnlyCandidates.push(sha);
+                    expectedSha = parents[0].sha;
+                    continue;
+                  }
+                  setResult(false, `${reviewOnlyLabel(files)}-merge-not-reusable:${sha}`);
+                  return;
+                }
+            
+                codeCandidateSha = sha;
+                break;
+              }
+            
+              if (reviewOnlyCandidates.length === 0) {
+                setResult(false, 'no-trailing-review-only-commits');
+                return;
+              }
+              if (codeCandidateSha) {
+                reviewOnlyCandidates.push(codeCandidateSha);
+              }
+              if (baseMergeBridge) {
+                reviewOnlyCandidates.splice(baseMergeCandidateIndex, 0, baseMergeBridge.mergeSha);
+              }
+            
+              for (const candidateSha of reviewOnlyCandidates) {
+                const result = await buildResult(candidateSha, pr);
+                if (result.state === 'green') {
+                  if (baseMergeBridge && !candidatesContainingBase.has(candidateSha)) {
+                    setPendingBaseMergeResult(
+                      `build-and-test-green:${result.conclusion}`,
+                      candidateSha,
+                      baseMergeBridge.mergeSha,
+                      baseMergeBridge.sourceParentSha,
+                    );
+                    return;
+                  }
+                  setResult(true, `build-and-test-green:${result.conclusion}`, candidateSha);
+                  return;
+                }
+                if (result.state === 'failed') {
+                  setResult(false, result.reason, candidateSha);
+                  return;
+                }
+                core.info(`candidate not reusable yet: ${candidateSha} (${result.reason})`);
+              }
+            
+              setResult(false, 'no-green-build-candidate');
+            } catch (error) {
+              core.warning(`CI preflight failed; running full CI. ${error.message}`);
+              setResult(false, 'preflight-error');
+            }
+            }
+            const base='a'.repeat(40),head='b'.repeat(40),parent='c'.repeat(40);
+            const when='2026-11-12T10:11:00Z', later='2026-11-12T10:12:00Z';
+            const pr0={number:100,created_at:when,head:{sha:head,ref:'topic',repo:{id:42}},base:{sha:base,ref:'devel'},changed_files:2};
+            const good={id:8,path:'.github/workflows/ci.yml',event:'pull_request',created_at:when,head_sha:parent,head_branch:'topic',head_repository:{id:42},status:'completed',conclusion:'success'};
+            const green={name:'Build & Test',created_at:when,status:'completed',conclusion:'success'};
+            async function mock(narrow,opts) {
+             const result={},logs=[];
+             const core={setOutput:(k,v)=>result[k]=v,warning:v=>logs.push(v),info:v=>logs.push(v)};
+             const ctx=testContext(pr0);
+             let oldQueries=0;
+             const gh={rest:{pulls:real.rest.pulls,repos:real.rest.repos,actions:{listJobsForWorkflowRun:actions.listJobsForWorkflowRun,listWorkflowRuns:async p=>{
+               if (opts.apiError) throw new Error('API failure');
+               if(p.page===1000){
+                 if(opts.pageError)throw new Error('boundary page failure');
+                 return {data:opts.edge || {total_count:1999,workflow_runs:[{created_at:'2026-10-11T00:00:00Z'}]}};
+               }
+               assert.ok(p.head_sha);
+               const rows=(opts.runs||[good]).filter(x=>x.head_sha===p.head_sha);
+               return {data:{total_count:rows.length+(opts.truncated?2:0),incomplete_results:!!opts.incomplete,workflow_runs:rows}};
+             }}}, paginate:async (ep,p,cb)=>{
+               if(ep===real.rest.pulls.listFiles) return [{filename:'mydocs/notes.md'},{filename:'src/lib.rs'}];
+               if(ep===real.rest.pulls.listCommits) return [{sha:parent,parents:[{sha:base}]},{sha:head,parents:[{sha:parent}]}];
+               if(ep===real.rest.repos.getCommit) return cb({data:{sha:p.ref,files:[{filename:p.ref===head?'mydocs/notes.md':'src/lib.rs',status:'modified'}]}});
+               if(ep===gh.rest.actions.listWorkflowRuns) {
+                 oldQueries++;
+                 if(opts.apiError) throw new Error('API failure');
+                 const rows=opts.oldRows || opts.runs||[good];
+                 assert.equal(!!p.head_sha,false);
+                 const found=rows.filter(x=>!p.head_sha || x.head_sha===p.head_sha);
+                 if(opts.truncated)found.total_count=found.length+2;
+                 if(opts.incomplete)found.incomplete_results=true;
+                 return found;
+               }
+               if(ep===actions.listJobsForWorkflowRun) {
+                 if(opts.jobsError) throw new Error('jobs unavailable');
+                 assert.equal(p.filter,'latest');
+                 return opts.jobs||[green];
+               }
+               throw new Error('unexpected endpoint');
+             }};
+             await detect(gh,ctx,core,narrow);
+             if (opts.checkOld && narrow) assert.equal(oldQueries,opts.checkOld);
+             return result;
+            }
+            const cases=[
+             ['green',{},'build-and-test-green:success'],
+             ['head-pending-parent-green',{runs:[{...good,head_sha:head,status:'in_progress'},good]},'build-and-test-green:success'],
+             ['head-failed-parent-green',{runs:[{...good,head_sha:head,conclusion:'failure'},good]},'workflow-not-success:failure'],
+             ['missing',{runs:[]},'no-green-build-candidate'],
+             ['pending',{runs:[{...good,status:'in_progress'}]},'no-green-build-candidate'],
+             ['queued',{runs:[{...good,status:'queued'}]},'no-green-build-candidate'],
+             ['failed',{runs:[{...good,conclusion:'failure'}]},'workflow-not-success:failure'],
+             ['cancelled',{runs:[{...good,conclusion:'cancelled'}]},'workflow-not-success:cancelled'],
+             ['old-green-new-failed',{runs:[good,{...good,id:9,created_at:later,conclusion:'failure'}]},'workflow-not-success:failure'],
+             ['old-green-retry-pending',{runs:[good,{...good,created_at:later,status:'in_progress'}]},'no-green-build-candidate'],
+             ['old-failed-retry-success',{runs:[{...good,conclusion:'failure'},{...good,created_at:later}]},'build-and-test-green:success'],
+             ['fork-collision',{runs:[{...good,head_repository:{id:43}}]},'no-green-build-candidate'],
+             ['branch-collision',{runs:[{...good,head_branch:'other'}]},'no-green-build-candidate'],
+             ['pre-pr-run',{runs:[{...good,created_at:'2025-12-01T00:00:00Z'}]},'ci-workflow-pr-identity-mismatch'],
+             ['invalid-time',{runs:[{...good,created_at:'invalid'}]},'ci-workflow-pr-identity-mismatch'],
+             ['wrong-event',{runs:[{...good,event:'push'}]},'no-green-build-candidate'],
+             ['wrong-path',{runs:[{...good,path:'.github/workflows/other.yml'}]},'no-green-build-candidate'],
+             ['missing-job',{jobs:[]},'no-green-build-candidate'],
+             ['pending-job',{jobs:[{...green,status:'queued'}]},'no-green-build-candidate'],
+             ['failed-job',{jobs:[{...green,conclusion:'failure'}]},'build-and-test-not-green:failure'],
+             ['latest-job-failed',{jobs:[green,{...green,created_at:later,conclusion:'failure'}]},'build-and-test-not-green:failure'],
+             ['neutral-job',{jobs:[{...green,conclusion:'neutral'}]},'build-and-test-green:neutral'],
+             ['skipped-job',{jobs:[{...green,conclusion:'skipped'}]},'build-and-test-green:skipped'],
+             ['api-error',{apiError:true},'preflight-error'],
+             ['jobs-error',{jobsError:true},'preflight-error']
+            ];
+            for(const [name,opts,expected] of cases) {
+             const a=await mock(false,opts),b=await mock(true,opts);
+             assert.equal(a.reason,expected,name); assert.deepEqual(a,b,name);
+             assert.equal(b.fast_pass,expected.startsWith('build-and-test-green')?'true':'false',name);
+            }
+            for(const opts of [{incomplete:true},{truncated:true},{runs:Array(1000).fill(good)}]){
+             const b=await mock(true,opts); assert.equal(b.reason,'preflight-error');assert.equal(b.fast_pass,'false');
+            }
+            console.log('CASES '+JSON.stringify({equivalent:cases.map(c=>c[0]),guarded:3}));
+            const cutoffEdge = {total_count:2500,workflow_runs:[{created_at:when}]};
+            for (const [caseName,opts,expected] of [
+             ['under-999',{edge:{total_count:999,workflow_runs:[]}},'build-and-test-green:success'],
+             ['under-one',{edge:{total_count:1,workflow_runs:[]}},'build-and-test-green:success'],
+             ['at-1000',{edge:{...cutoffEdge,total_count:1000},checkOld:1},'build-and-test-green:success'],
+             ['timestamp-tie-present',{edge:cutoffEdge,checkOld:1},'build-and-test-green:success'],
+             ['timestamp-tie-hidden',{edge:cutoffEdge,oldRows:[],checkOld:1},'no-green-build-candidate'],
+             ['timestamp-older',{edge:{total_count:1111,workflow_runs:[{created_at:later}]},oldRows:[],checkOld:1},'no-green-build-candidate'],
+             ['timestamp-newer',{edge:{total_count:1444,workflow_runs:[{created_at:'2025-12-01T00:00:00Z'}]}},'build-and-test-green:success'],
+             ['api-error',{pageError:true},'preflight-error'],
+             ['boundary-gap',{edge:{total_count:1000,workflow_runs:[]}},'preflight-error'],
+             ['bad-count',{edge:{total_count:'unknown',workflow_runs:[]}},'preflight-error'],
+             ['tie-time-invalid',{edge:{total_count:1000,workflow_runs:[{created_at:'invalid'}]}},'preflight-error'],
+             ['underfilled-invalid',{edge:{total_count:999,workflow_runs:[{created_at:when}]}},'preflight-error'],
+             ['incomplete-page',{edge:{total_count:54,incomplete_results:true,workflow_runs:[]}},'preflight-error'],
+             ['too-many-rows',{runs:Array(101).fill(good)},'preflight-error'],
+            ]){
+             const b=await mock(true,opts);
+             assert.equal(b.reason,expected,caseName);
+             if(expected!=='preflight-error') assert.deepEqual(b,await mock(false,opts),caseName);
+             console.log('GUARD '+caseName+' '+b.reason);
+            }
+            const matrix=[
+             [10285,'ca05ebf52f69377af281fae52e2794e50ec327d4','review/integration-20261213-render-repair',1193345564,'2026-12-13T16:10:52Z','review-tail'],
+             [10285,'9890971b6b2e45b6560fa5b9b81daf4d7066464b','review/integration-20261213-render-repair',1193345564,'2026-12-13T16:10:52Z','source-green'],
+             [10253,'e63074ae62f64be05a1d8bdd1bc7aff9ecf84178','fix/final-note-empty-cell',1210487551,'2026-12-12T19:12:14Z','fork'],
+             [10253,'685e005bf3b4cbda439681227aebf34bd4fbf715','fix/final-note-empty-cell',1210487551,'2026-12-12T19:12:14Z','missing-1'],
+             [10253,'3f5ff97cd7a9cb0a9af9a674f42a6580bdddf614','fix/final-note-empty-cell',1210487551,'2026-12-12T19:12:14Z','missing-2'],
+             [10316,'a9c6ab86329d92ec0b324712cc93fa238e47bb0b','dependabot/cargo/devel/cfb-0.17.0',1193345564,'2026-12-14T02:50:33Z','failure'],
+             [10332,'668dd50769cb415bda37b55a5cd5efafaff991de','task/10330-hanyang-dot-operator',1215119718,'2026-12-14T13:33:06Z','recent-fork'],
+            ];
+            matrix.push(
+             [9464,'a62f0eecdaf414f54fb9d26eff460d35f7b0d3d2','task/8701-native-cell-save',1210487551,'2026-11-27T14:30:33Z','prior-boundary'],
+             [9410,'ca4f86f2661c31c4e5d916fe0cdafa54f51925d9','task/9408-print-driver-receipts',1212128226,'2026-11-25T06:59:33Z','prior-hidden']
+            );
+            const rows=[];
+            for (let i=0;i<matrix.length;i++){
+             const [number,sha,ref,id,created_at,kind]=matrix[i];
+             const pr={number,created_at,head:{sha,ref,repo:{id}}};
+             const pair={number,kind,sha};
+             for (const narrow of (i<7?(i%2?[true,false]:[false,true]):[false,'raw',true])){
+               const start=Date.now(),prior=count;
+               let fallback=false,edge=null;
+               const gh={rest:{actions:{listJobsForWorkflowRun:actions.listJobsForWorkflowRun,listWorkflowRuns:async p=>{
+                 const r=await actions.listWorkflowRuns(p);
+                 if(p.page===1000)edge=[r.data.total_count,r.data.workflow_runs[0]?.id,r.data.workflow_runs[0]?.created_at];
+                 return r;
+               }}}};
+               gh.paginate=async(ep,p)=>{
+                const isRuns=ep===gh.rest.actions.listWorkflowRuns;
+                if(isRuns&&narrow)fallback=true;
+                return real.paginate(isRuns?actions.listWorkflowRuns:ep,p);
+               };
+               const outcome=await detect(gh,testContext(pr),core,narrow,sha);
+               const arm=narrow==='raw'?'raw':narrow?'guarded':'baseline';
+               pair[arm]={outcome,ms:Date.now()-start,calls:count-prior,edge,fallback};
+               console.log('MEASURE '+JSON.stringify({number,kind,arm,...pair[arm]}));
+             }
+             rows.push(pair);
+            }
+            for (const pair of rows){
+             assert.deepEqual(pair.baseline.outcome,pair.guarded.outcome,pair.kind);
+            }
+            const sum=(arm,n)=>rows.slice(0,n).reduce((out,row)=>{for(const key of ['calls','ms'])out[key]=(out[key]||0)+row[arm][key];return out;},{});
+            for(const n of [7,9])console.log('TOTAL '+JSON.stringify({src,baseline:sum('baseline',n),guarded:sum('guarded',n),equal:n,ms:Date.now()-begin}));
+            await core.summary.addHeading('CI reuse lookup with 1000-run boundary guard').addTable([['PR','case','original','raw','guarded','old calls','new calls','old ms','new ms'],...rows.map(r=>[String(r.number),r.kind,r.baseline.outcome.state,r.raw?.outcome.state||'-',r.guarded.outcome.state,...[r.baseline.calls,r.guarded.calls,r.baseline.ms,r.guarded.ms].map(String)])]).write();
