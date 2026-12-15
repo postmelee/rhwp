@@ -1,88 +1,52 @@
-name: WASM remote cache 9911
+name: WASM replay and branch visibility 9911
 on:
   push:
-    branches: [task/9911-wasm-remote-dec16]
+    branches: [task/9911-wasm-remote-dec16, task/9911-wasm-scope-dec16]
 permissions:
   contents: read
 env:
   TOOL: 621b5a984f16d0323ea7aa8b389ac9ccda0950ddee5de0e99292970129f571ed
+  EXPECTED: cee3d2b18cb56dd08f1a44179401e990d7aa794b09f07b9d068ac8faef4db303
+  REFERENCE: probe-9911-49613523885-Linux-X64-web-O-621b5a984f16d0323ea7aa8b389ac9ccda0950ddee5de0e99292970129f571ed-da1eae2e9890ece223567356bcaef6cce2f409765c5edbe1686cc95cf80961f6-5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9
 jobs:
-  producer:
+  sibling:
+    if: github.ref_name == 'task/9911-wasm-scope-dec16'
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    outputs:
-      key: ${{ steps.identity.outputs.key }}
-      expected: ${{ steps.identity.outputs.expected }}
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 5460617ab1779c2fa58b4a752a03b95dc7062c4c
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/mydocs/pr/assets/
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
-        with:
-          toolchain: 1.93.1
-          targets: wasm32-unknown-unknown
-
-      - name: Install wasm-pack
-        uses: ./.github/actions/install-wasm-pack
-      - name: Standard release
-        run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/reference
-      - name: Obtain pre-optimization bytes with the same Cargo and bindgen
-        run: sh scripts/wasm-pack-locked.sh --target web --release --no-opt --out-dir output/raw
-      - name: Validate reference and derive key
-        id: identity
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json,os,hashlib
-          from pathlib import Path
-          data=json.load(open('output/reference/build.json'))
-          print(data['source_sha'], data['runner'], data['phase_seconds_approx'], data['artifacts'])
-          assert data['success'] and not data['source_dirty']
-          assert data['tool_commands']['wasm-opt'][4:]==['-O']
-          assert data['tools']['wasm-opt']['sha256']==os.environ['TOOL']
-          assert hashlib.sha256(Path("pkg/rhwp_bg.wasm").read_bytes()).hexdigest()==data["artifacts"]["rhwp_bg.wasm"]["sha256"]
-          PY
-          cmp output/raw/rhwp.js pkg/rhwp.js
-          node -e "if(!WebAssembly.validate(require('fs').readFileSync('pkg/rhwp_bg.wasm')))process.exit(1)"
-          echo "expected=$(sha256sum pkg/rhwp_bg.wasm | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          raw=$(sha256sum output/raw/rhwp_bg.wasm | cut -d' ' -f1)
-          js=$(sha256sum output/raw/rhwp.js | cut -d' ' -f1)
-          echo "raw=$raw js=$js"
-          echo "key=probe-9911-$GITHUB_RUN_ID-$RUNNER_OS-$RUNNER_ARCH-web-O-$TOOL-$raw-$js" >> "$GITHUB_OUTPUT"
-      - name: Confirm cold lookup
-        id: cold
+      - name: Lookup same exact key on sibling branch
         uses: actions/cache/restore@v6
+        id: lookup
         with:
+          key: ${{ env.REFERENCE }}
           path: output/only/rhwp_bg.wasm
-          key: ${{ steps.identity.outputs.key }}
           lookup-only: true
-      - name: Stage just optimized WASM
+      - name: Record cache visibility
         env:
-          HIT: ${{ steps.cold.outputs.cache-hit }}
+          HIT: ${{ steps.lookup.outputs.cache-hit }}
+          MATCH: ${{ steps.lookup.outputs.cache-matched-key }}
         run: |
-          test "$HIT" != true
-          mkdir -p output/only
-          cp pkg/rhwp_bg.wasm output/only/
-          du -b output/only/rhwp_bg.wasm
-      - name: Upload optimized WASM
-        uses: actions/cache/save@v6
-        with:
-          path: output/only/rhwp_bg.wasm
-          key: ${{ steps.identity.outputs.key }}
-  independent:
+          echo "sibling hit='$HIT' match='$MATCH'"
+          test "$HIT" != true && test -z "$MATCH"
+  replay:
+    if: github.ref_name == 'task/9911-wasm-remote-dec16'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 10378
+            sha: c7c6cbe73611ea15a2f0ead640ff58e08b02730a
+          - pr: 10382
+            sha: b9a6048456d44da0348049b435971dda140d35b4
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    outputs:
-      key: ${{ steps.input.outputs.key }}
+    name: Replay PR ${{ matrix.pr }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 8ef3b7808e9f3a0f3d305937e7edf79822735c2d
+          repository: edwardkim/rhwp
+          persist-credentials: false
+          ref: ${{ matrix.sha }}
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -97,7 +61,7 @@ jobs:
         uses: ./.github/actions/install-wasm-pack
       - name: Compile independent unoptimized input
         run: |
-          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
           sh scripts/wasm-pack-locked.sh --target web --release --no-opt --out-dir output/raw
       - name: Derive independent key
         id: input
@@ -106,37 +70,12 @@ jobs:
           raw=$(sha256sum output/raw/rhwp_bg.wasm | cut -d' ' -f1)
           js=$(sha256sum output/raw/rhwp.js | cut -d' ' -f1)
           echo "raw=$raw js=$js"
-          echo "key=probe-9911-$GITHUB_RUN_ID-$RUNNER_OS-$RUNNER_ARCH-web-O-$TOOL-$raw-$js" >> "$GITHUB_OUTPUT"
-  consumer:
-    needs: [producer, independent]
-    strategy:
-      fail-fast: false
-      matrix:
-        replica: [1, 2, 3]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    env:
-      ACTUAL_KEY: ${{ needs.independent.outputs.key }}
-      SEED_KEY: ${{ needs.producer.outputs.key }}
-      EXPECTED: ${{ needs.producer.outputs.expected }}
-    steps:
-      - name: Verify independent identity and empty directory
-        run: |
-          test "$ACTUAL_KEY" = "$SEED_KEY"
-          test -n "$ACTUAL_KEY"
-          test ! -e output/only/rhwp_bg.wasm
-          echo "replica=${{ matrix.replica }} runner=$RUNNER_NAME"
-      - name: Negative lookup for a different optimization setting
-        id: negative
-        uses: actions/cache/restore@v6
-        with:
-          path: output/only/rhwp_bg.wasm
-          key: ${{ needs.independent.outputs.key }}-wrong-option
-      - name: Verify miss and start timer
+          echo "key=probe-9911-49613523885-$RUNNER_OS-$RUNNER_ARCH-web-O-$TOOL-$raw-$js" >> "$GITHUB_OUTPUT"
+      - name: Compare key derived from real PR and start timer
         env:
-          NEG: ${{ steps.negative.outputs.cache-hit }}
+          ACTUAL_KEY: ${{ steps.input.outputs.key }}
         run: |
-          test "$NEG" != true
+          test "$ACTUAL_KEY" = "$REFERENCE"
           test ! -e output/only/rhwp_bg.wasm
           date +%s%N > "$RUNNER_TEMP/begin"
       - name: Restore exact optimized bytes
@@ -144,7 +83,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: output/only/rhwp_bg.wasm
-          key: ${{ needs.independent.outputs.key }}
+          key: ${{ steps.input.outputs.key }}
           fail-on-cache-miss: true
       - name: Verify trusted digest and detect tampering
         env:
@@ -153,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test "$MATCHED" = "$ACTUAL_KEY"
+          test "$MATCHED" = "$REFERENCE"
           node - <<'JS'
           const fs = require('fs'), crypto = require('crypto');
           const b=fs.readFileSync('output/only/rhwp_bg.wasm');
