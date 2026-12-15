@@ -1,0 +1,567 @@
+name: PR 10388 WASM comparison canvas
+on:
+  push:
+    branches: [task/9911-wasm-share-dec16]
+permissions:
+  contents: read
+  actions: read
+env:
+  CARGO_TERM_COLOR: always
+  SRC: a2925d499c30eda4be021f998958cb7d618fa46d
+jobs:
+  shared:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      RHWP_CHROMIUM_BUILD_ID: '1660786'
+      RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/render-diff-build/build.json
+      RHWP_RENDER_DIFF_RHWP_BIN: ${{ github.workspace }}/target/debug/rhwp
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+        with:
+          repository: edwardkim/rhwp
+          ref: ${{ env.SRC }}
+          persist-credentials: false
+      # WASM과 Native 보고서 빌드가 같은 러너를 쓰므로 먼저 미사용 도구 공간을 확보한다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install PDF raster tools
+        id: pdf-raster-runtime
+        run: |
+          timed_out=false
+          install_apt() {
+            set +e
+            sudo env DEBIAN_FRONTEND=noninteractive \
+              timeout 180 apt-get "$@"
+            local status=$?
+            set -e
+            if [[ "${status}" -eq 124 ]]; then
+              timed_out=true
+              return 0
+            fi
+            return "${status}"
+          }
+
+          install_apt update
+          if [[ "${timed_out}" == "true" ]]; then
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::PDF raster runtime installation timed out; skipping Canvas visual diff."
+            exit 0
+          fi
+
+          install_apt install -y --no-install-recommends \
+            fonts-dejavu-core \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            poppler-utils
+          if [[ "${timed_out}" == "true" ]]; then
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::PDF raster runtime installation timed out; skipping Canvas visual diff."
+            exit 0
+          fi
+          echo "available=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Install wasm-pack
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: ./.github/actions/install-wasm-pack
+
+      # [Task #1667] Render Diff is PR-heavy; pull_request caches are scoped to
+      # refs/pull/* and are not reused by other PRs. Keep PR runs restore-only,
+      # and allow only trusted manual devel/main seed runs to save a cache.
+      - name: Resolve WASM build configuration
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        id: wasm_configuration
+        env:
+          RHWP_WASM_PROFILE: 'release'
+          RHWP_WASM_BUILD_MODE: 'standard'
+        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE" --describe-build >> "$GITHUB_OUTPUT"
+
+
+      - name: Require PDF runtime
+        run: test "${{ steps.pdf-raster-runtime.outputs.available }}" = true
+      - name: Build native CLI for PDF report
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: cargo build --features native-skia --bin rhwp
+
+      - name: Record native CLI build evidence
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        continue-on-error: true
+        run: |
+          native_sha=$(git rev-parse HEAD)
+          native_digest=$(sha256sum "${RHWP_RENDER_DIFF_RHWP_BIN#"$GITHUB_WORKSPACE"/}")
+          mkdir -p output/render-diff-build
+          printf 'source_sha %s\nsha256 %s\n' "$native_sha" "$native_digest" \
+            > output/render-diff-build/native-build.txt
+
+      - name: Setup Node.js
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install Studio dependencies
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: npm ci
+
+      # 글꼴 등록 계약은 설치 Chrome의 정상 sandbox로 실행한다.
+      # 실제 Render Diff의 고정 Chromium과 캡처 조건은 아래에서 별도로 준비한다.
+      - name: Validate Visual Sweep Canvas font registration
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: node --test scripts/tests/visual-sweep-font-registration-browser.test.mjs
+
+      - name: Install Chromium
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          browser_path=$(npx @puppeteer/browsers install chromium@"${RHWP_CHROMIUM_BUILD_ID}" --path .cache/puppeteer --format '{{path}}' | tail -n 1)
+          browser_path=$(realpath "$browser_path")
+          echo "CHROME_PATH=$browser_path" >> "$GITHUB_ENV"
+
+
+      - name: Receive and check fresh package
+        id: receive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,hashlib,io,json,zipfile,subprocess,time,sys
+          P=pathlib.Path
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def check(ok,label):
+           if not ok:raise ValueError(label)
+          e=os.environ
+          repo=e['GITHUB_REPOSITORY']
+          branch=e['GITHUB_REF_NAME']
+          head=e['GITHUB_SHA']
+          attempt=int(e['GITHUB_RUN_ATTEMPT'])
+          expected=json.loads('''{"artifacts": {"rhwp.js": {"sha256": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9", "bytes": 674030}, "rhwp_bg.wasm": {"sha256": "cee3d2b18cb56dd08f1a44179401e990d7aa794b09f07b9d068ac8faef4db303", "bytes": 29923762}}, "command": ["sh", "scripts/wasm-pack-locked.sh", "--target", "web", "--release"], "profile": "release", "build_configuration": {"profile": "release", "build_mode": "standard", "cdylib_only": "0", "crate_types": "rlib+cdylib", "lto_policy": "manifest", "cache_variant": "release-rlib-cdylib-lto-manifest"}, "tools": {"wasm-bindgen": {"version": "wasm-bindgen 0.2.127", "sha256": "f36dbe1938e78a79ce34d0ab3700907555161e293954f6f35bf6785a2f0cf916"}, "wasm-opt": {"version": "wasm-opt version 117 (version_117)", "sha256": "621b5a984f16d0323ea7aa8b389ac9ccda0950ddee5de0e99292970129f571ed"}}, "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)", "wasm_pack": "wasm-pack 0.15.0"}''')
+          source=e['SRC']
+          def cmd(*args):return subprocess.check_output(args,text=True).strip()
+          def api(path):
+           return subprocess.check_output(['gh','api','repos/'+repo+'/actions/'+path],timeout=35)
+          def match(r):
+           return (r['event']=='push' and r['path']=='.github/workflows/share-9911-front.yml' and r['head_sha']==head and r['head_branch']==branch and r['head_repository']['full_name']==repo and r['repository']['full_name']==repo and r['run_attempt']==attempt)
+          def verify(b,a,r):
+           check(match(r),'producer')
+           check(a['name']==f"bundle-{r['id']}-{attempt}" and not a['expired'],'attempt')
+           check('sha256:'+sha(b)==a['digest'] and len(b)==a['size_in_bytes'],'archive')
+           with zipfile.ZipFile(io.BytesIO(b)) as z:
+            names=z.namelist()
+            check(len(names)==len(set(names)) and sum(t.file_size for t in z.infolist())<70000000,'bounds')
+            check(set(names)=={'build.json','identity.json','rhwp.js','rhwp_bg.wasm'},'files')
+            data={k:z.read(k) for k in names}
+           identity=json.loads(data['identity.json'])
+           check(identity==dict(id=r['id'],attempt=attempt,workflow=head,repo=repo,source=source),'identity')
+           m=json.loads(data['build.json'])
+           check(m['success'] and not m['source_dirty'] and m['source_sha']==source==cmd('git','rev-parse','HEAD'),'source')
+           for k,v in expected.items():check(m[k]==v,k)
+           for k,path in [('cargo_lock_sha256','Cargo.lock'),('cargo_manifest_sha256','Cargo.toml'),('wrapper_sha256','scripts/wasm-pack-locked.sh')]:
+            check(m[k]==sha(P(path).read_bytes()),k)
+           check(m['rustc']==cmd('rustc','--version') and m['wasm_pack']==cmd('wasm-pack','--version'),'versions')
+           check(m['tool_commands']['wasm-opt'][4:]==['-O'],'optimizer')
+           for k in ['rhwp.js','rhwp_bg.wasm']:
+            check(sha(data[k])==m['artifacts'][k]['sha256'] and len(data[k])==m['artifacts'][k]['bytes'],k)
+           subprocess.run(['node','-e',"if(!WebAssembly.validate(require('fs').readFileSync(0)))process.exit(1)"],input=data['rhwp_bg.wasm'],check=True)
+           return data
+          begin=time.monotonic()
+          try:
+           deadline=begin+1560
+           check(cmd('git','rev-parse','HEAD')==source,'consumer')
+           while True:
+            check(time.monotonic()<deadline,'timeout')
+            runs=json.loads(api('runs?event=push&head_sha='+head+'&per_page=100'))['workflow_runs']
+            rs=[x for x in runs if match(x)]
+            check(len(rs)==1,'no unique producer')
+            r=rs[0]
+            check(r['conclusion'] in (None,'success'),'producer failed')
+            arts=json.loads(api(f"runs/{r['id']}/artifacts?per_page=100"))['artifacts']
+            choices=[a for a in arts if a['name']==f"bundle-{r['id']}-{attempt}"]
+            if choices:break
+            check(r['status']!='completed','missing')
+            time.sleep(8)
+           check(len(choices)==1,'ambiguous')
+           a=choices[0]
+           found=time.monotonic()
+           b=api(f"artifacts/{a['id']}/zip")
+           data=verify(b,a,r)
+           check(not P('pkg/rhwp.js').exists() and not P('pkg/rhwp_bg.wasm').exists(),'nonempty')
+           P('pkg').mkdir(exist_ok=True)
+           P('output/render-diff-build').mkdir(parents=True,exist_ok=True)
+           for name in ['rhwp.js','rhwp_bg.wasm']:P('pkg',name).write_bytes(data[name])
+           P('output/render-diff-build/build.json').write_bytes(data['build.json'])
+           print('SHARED producer',r['id'],'artifact',a['id'],'bytes',len(b),'wait',round(found-begin,3),'transfer_verify',round(time.monotonic()-found,3),flush=True)
+           with open(e['GITHUB_OUTPUT'],'a') as f: print('shared=true',file=f)
+          except Exception as ex:
+           print('FALLBACK',type(ex).__name__,str(ex)[:150],flush=True)
+           sys.exit(0)
+          # rejected inputs must never replace the verified package
+          for label,y,z,q in [('digest',b+b'!',a,r),('sha',b,a,{**r,'head_sha':'wrong'}),('attempt',b,a,{**r,'run_attempt':attempt+1}),('workflow',b,a,{**r,'path':'wrong'})]:
+           try:verify(y,z,q)
+           except ValueError:print('REJECTED',label)
+           else:raise ValueError('accepted '+label)
+          PY
+      - name: Fallback independent WASM
+        if: ${{ steps.receive.outputs.shared != 'true' }}
+        env:
+          RHWP_WASM_PROFILE: 'release'
+          RHWP_WASM_BUILD_MODE: 'standard'
+          RHWP_CARGO_CACHE_HIT: 'false'
+          RHWP_CARGO_CACHE_MATCHED_KEY: ''
+        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE"
+
+      - name: Measure public protected documents on both backends
+        id: protected-documents
+        env:
+          PDF_RUNTIME: ${{ steps.pdf-raster-runtime.outputs.available }}
+        run: |
+          if [[ "$PDF_RUNTIME" != true ]]; then
+            echo 'Public protected documents: measurement skipped (PDF runtime unavailable)' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 -m venv "$RUNNER_TEMP/protected-documents"
+          python="$RUNNER_TEMP/protected-documents/bin/python"
+          "$python" -m pip install Pillow==12.3.0 fonttools==4.64.0 Brotli==1.1.0 pypdfium2==5.13.0
+          "$python" scripts/visual_sweep_contributor.py \
+            --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --public-webfonts --out output/render-diff-protected
+
+      - name: Check render diff script syntax
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          node --check e2e/renderer-contract.test.mjs
+          node --check e2e/issue-2214-page-local-repaint.test.mjs
+          node --check e2e/canvaskit-font-coverage.test.mjs
+          node --check e2e/canvas-render-diff.test.mjs
+          node --check e2e/pdf-render-diff-report.mjs
+          node --check e2e/renderer-baseline.mjs
+          node --check e2e/renderer-baseline-native-diff.mjs
+          node e2e/renderer-baseline-native-diff.mjs --self-test
+          node --check e2e/run-render-diff.mjs
+          node --test tests/wasm-artifact-check.test.ts
+          python3 -m unittest discover -s ../scripts/tests -p test_render_diff_workflow.py
+          python3 -m py_compile ../scripts/renderer_baseline.py
+          npm run e2e:renderer-contract
+          npm run e2e:canvaskit-font-coverage
+
+      - name: Run canvas visual diff and PDF report
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        env:
+          VITE_PORT: 7700
+          RHWP_RENDER_DIFF_FILES: ''
+          RHWP_RENDER_DIFF_MAX_PAGES: '1'
+          RHWP_RENDER_DIFF_ALL: '0'
+          RHWP_RENDER_DIFF_WRITE_IMAGES: '0'
+          RHWP_RENDER_DIFF_PDF: '1'
+          RHWP_RENDER_DIFF_PDF_WRITE_IMAGES: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF_GATE: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF_MAX_RATIO: '0.02'
+          RHWP_RENDER_DIFF_DIRECT_PDF_RASTER_DPI: '144'
+        run: npm run e2e:render-diff:ci
+
+      - name: Run selected CanvasKit readiness gate
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: >-
+          python3 scripts/renderer_baseline.py
+          --profiles screen
+          --browser-mode headless
+          --readiness-only
+          --output output/renderer-baseline/canvaskit-readiness
+
+
+      - name: Record package identity after both gates
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib,os
+          m=json.loads(pathlib.Path('output/render-diff-build/build.json').read_text())
+          assert m['source_sha']==os.environ['SRC'] and m['success'] and not m['source_dirty']
+          for name in ['rhwp.js','rhwp_bg.wasm']:
+              assert hashlib.sha256(pathlib.Path('pkg',name).read_bytes()).hexdigest()==m['artifacts'][name]['sha256']
+          print('CONSUMED',m['artifacts'])
+          PY
+      - name: Upload render diff artifacts
+        id: render-artifacts
+        if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: canvas-shared
+          path: |
+            rhwp-studio/e2e/screenshots/render-diff/
+            output/e2e/
+            output/render-diff-build/
+            output/render-diff-protected/
+            output/renderer-baseline/canvaskit-readiness/
+            target/rhwp-studio-vite.log
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Assert sharing actually ran
+        run: test "${{ steps.receive.outputs.shared }}" = true
+  control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      RHWP_CHROMIUM_BUILD_ID: '1660786'
+      RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/render-diff-build/build.json
+      RHWP_RENDER_DIFF_RHWP_BIN: ${{ github.workspace }}/target/debug/rhwp
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+        with:
+          repository: edwardkim/rhwp
+          ref: ${{ env.SRC }}
+          persist-credentials: false
+      # WASM과 Native 보고서 빌드가 같은 러너를 쓰므로 먼저 미사용 도구 공간을 확보한다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install PDF raster tools
+        id: pdf-raster-runtime
+        run: |
+          timed_out=false
+          install_apt() {
+            set +e
+            sudo env DEBIAN_FRONTEND=noninteractive \
+              timeout 180 apt-get "$@"
+            local status=$?
+            set -e
+            if [[ "${status}" -eq 124 ]]; then
+              timed_out=true
+              return 0
+            fi
+            return "${status}"
+          }
+
+          install_apt update
+          if [[ "${timed_out}" == "true" ]]; then
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::PDF raster runtime installation timed out; skipping Canvas visual diff."
+            exit 0
+          fi
+
+          install_apt install -y --no-install-recommends \
+            fonts-dejavu-core \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            poppler-utils
+          if [[ "${timed_out}" == "true" ]]; then
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::PDF raster runtime installation timed out; skipping Canvas visual diff."
+            exit 0
+          fi
+          echo "available=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Install wasm-pack
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: ./.github/actions/install-wasm-pack
+
+      # [Task #1667] Render Diff is PR-heavy; pull_request caches are scoped to
+      # refs/pull/* and are not reused by other PRs. Keep PR runs restore-only,
+      # and allow only trusted manual devel/main seed runs to save a cache.
+      - name: Resolve WASM build configuration
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        id: wasm_configuration
+        env:
+          RHWP_WASM_PROFILE: 'release'
+          RHWP_WASM_BUILD_MODE: 'standard'
+        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE" --describe-build >> "$GITHUB_OUTPUT"
+
+
+      - name: Require PDF runtime
+        run: test "${{ steps.pdf-raster-runtime.outputs.available }}" = true
+      - name: Build WASM package
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        env:
+          RHWP_WASM_PROFILE: 'release'
+          RHWP_WASM_BUILD_MODE: 'standard'
+          RHWP_CARGO_CACHE_HIT: 'false'
+          RHWP_CARGO_CACHE_MATCHED_KEY: ''
+        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE"
+
+      - name: Build native CLI for PDF report
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: cargo build --features native-skia --bin rhwp
+
+      - name: Record native CLI build evidence
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        continue-on-error: true
+        run: |
+          native_sha=$(git rev-parse HEAD)
+          native_digest=$(sha256sum "${RHWP_RENDER_DIFF_RHWP_BIN#"$GITHUB_WORKSPACE"/}")
+          mkdir -p output/render-diff-build
+          printf 'source_sha %s\nsha256 %s\n' "$native_sha" "$native_digest" \
+            > output/render-diff-build/native-build.txt
+
+      - name: Setup Node.js
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install Studio dependencies
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: npm ci
+
+      # 글꼴 등록 계약은 설치 Chrome의 정상 sandbox로 실행한다.
+      # 실제 Render Diff의 고정 Chromium과 캡처 조건은 아래에서 별도로 준비한다.
+      - name: Validate Visual Sweep Canvas font registration
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: node --test scripts/tests/visual-sweep-font-registration-browser.test.mjs
+
+      - name: Measure public protected documents on both backends
+        id: protected-documents
+        env:
+          PDF_RUNTIME: ${{ steps.pdf-raster-runtime.outputs.available }}
+        run: |
+          if [[ "$PDF_RUNTIME" != true ]]; then
+            echo 'Public protected documents: measurement skipped (PDF runtime unavailable)' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 -m venv "$RUNNER_TEMP/protected-documents"
+          python="$RUNNER_TEMP/protected-documents/bin/python"
+          "$python" -m pip install Pillow==12.3.0 fonttools==4.64.0 Brotli==1.1.0 pypdfium2==5.13.0
+          "$python" scripts/visual_sweep_contributor.py \
+            --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --public-webfonts --out output/render-diff-protected
+
+      - name: Install Chromium
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          browser_path=$(npx @puppeteer/browsers install chromium@"${RHWP_CHROMIUM_BUILD_ID}" --path .cache/puppeteer --format '{{path}}' | tail -n 1)
+          browser_path=$(realpath "$browser_path")
+          echo "CHROME_PATH=$browser_path" >> "$GITHUB_ENV"
+
+      - name: Check render diff script syntax
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          node --check e2e/renderer-contract.test.mjs
+          node --check e2e/issue-2214-page-local-repaint.test.mjs
+          node --check e2e/canvaskit-font-coverage.test.mjs
+          node --check e2e/canvas-render-diff.test.mjs
+          node --check e2e/pdf-render-diff-report.mjs
+          node --check e2e/renderer-baseline.mjs
+          node --check e2e/renderer-baseline-native-diff.mjs
+          node e2e/renderer-baseline-native-diff.mjs --self-test
+          node --check e2e/run-render-diff.mjs
+          node --test tests/wasm-artifact-check.test.ts
+          python3 -m unittest discover -s ../scripts/tests -p test_render_diff_workflow.py
+          python3 -m py_compile ../scripts/renderer_baseline.py
+          npm run e2e:renderer-contract
+          npm run e2e:canvaskit-font-coverage
+
+      - name: Run canvas visual diff and PDF report
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        env:
+          VITE_PORT: 7700
+          RHWP_RENDER_DIFF_FILES: ''
+          RHWP_RENDER_DIFF_MAX_PAGES: '1'
+          RHWP_RENDER_DIFF_ALL: '0'
+          RHWP_RENDER_DIFF_WRITE_IMAGES: '0'
+          RHWP_RENDER_DIFF_PDF: '1'
+          RHWP_RENDER_DIFF_PDF_WRITE_IMAGES: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF_GATE: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF_MAX_RATIO: '0.02'
+          RHWP_RENDER_DIFF_DIRECT_PDF_RASTER_DPI: '144'
+        run: npm run e2e:render-diff:ci
+
+      - name: Run selected CanvasKit readiness gate
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: >-
+          python3 scripts/renderer_baseline.py
+          --profiles screen
+          --browser-mode headless
+          --readiness-only
+          --output output/renderer-baseline/canvaskit-readiness
+
+
+      - name: Record package identity after both gates
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib,os
+          m=json.loads(pathlib.Path('output/render-diff-build/build.json').read_text())
+          assert m['source_sha']==os.environ['SRC'] and m['success'] and not m['source_dirty']
+          for name in ['rhwp.js','rhwp_bg.wasm']:
+              assert hashlib.sha256(pathlib.Path('pkg',name).read_bytes()).hexdigest()==m['artifacts'][name]['sha256']
+          print('CONSUMED',m['artifacts'])
+          PY
+      - name: Upload render diff artifacts
+        id: render-artifacts
+        if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: canvas-control
+          path: |
+            rhwp-studio/e2e/screenshots/render-diff/
+            output/e2e/
+            output/render-diff-build/
+            output/render-diff-protected/
+            output/renderer-baseline/canvaskit-readiness/
+            target/rhwp-studio-vite.log
+          if-no-files-found: error
+          retention-days: 2
