@@ -1,0 +1,344 @@
+name: Canvas CLI comparison
+'on':
+  push:
+    branches:
+    - task/9911-canvas-compare-dec16
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: Canvas ${{ matrix.arm }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      contents: read
+    env:
+      RHWP_CHROMIUM_BUILD_ID: '1660786'
+      RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/render-diff-build/build.json
+      RHWP_RENDER_DIFF_RHWP_BIN: ${{ github.workspace }}/target/debug/rhwp
+      ARM: ${{ matrix.arm }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arm:
+        - full
+        - sparse
+        - nodebug
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      name: Checkout full
+      if: matrix.arm == 'full'
+      with:
+        ref: 8ef3b7808e9f3a0f3d305937e7edf79822735c2d
+        persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      name: Checkout sparse
+      if: matrix.arm != 'full'
+      with:
+        ref: 8ef3b7808e9f3a0f3d305937e7edf79822735c2d
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/mydocs/pr/assets/**/*.png
+    - name: Prepare tracing
+      run: |
+        git rev-parse HEAD
+        du -sb .git/objects
+        lscpu | grep 'Model name'
+        df -h /
+        mkdir "$RUNNER_TEMP/trace"
+        cat > "$RUNNER_TEMP/measure.py" <<'TRACE'
+        import os,sys,subprocess as sp,pathlib as pl,time,ctypes,struct,json,hashlib,threading,re,collections
+        P=pl.Path
+        root=P(os.environ['GITHUB_WORKSPACE']);os.chdir(root)
+        tmp=P(os.environ['RUNNER_TEMP'])
+        mode=os.environ['ARM']
+        paths=set(os.fsdecode(x) for x in sp.check_output(['git','ls-files','-z']).split(b'\0') if x)
+        present={x for x in paths if os.path.lexists(x)}
+        png={x for x in paths if x.startswith('mydocs/pr/assets/') and x.endswith('.png')}
+        assert paths-present==(png if mode!='full' else set()),len(paths-present)
+        def digest(p):return hashlib.file_digest(open(p,'rb'),'sha256').hexdigest()
+        lib=ctypes.CDLL(None,use_errno=True)
+        fd=lib.inotify_init1(os.O_NONBLOCK)
+        dirs={}
+        for folder in {os.path.dirname(x) or '.' for x in present}:
+            n=lib.inotify_add_watch(fd,os.fsencode(folder),1|32)
+            assert n>=0,(folder,ctypes.get_errno())
+            dirs[n]=folder
+        events=collections.defaultdict(set)
+        errors=[]
+        stop=threading.Event()
+        def drain():
+            try:
+                while True:
+                    try:buf=os.read(fd,1<<20)
+                    except BlockingIOError:
+                        if stop.is_set():break
+                        time.sleep(.003);continue
+                    i=0
+                    while i<len(buf):
+                        w,m,_,size=struct.unpack_from('iIII',buf,i)
+                        i+=16
+                        file=os.fsdecode(buf[i:i+size].split(b'\0',1)[0])
+                        i+=size
+                        if m&(0x4000|0x8000):errors.append((w,m));continue
+                        path=file if dirs[w]=='.' else dirs[w]+'/'+file
+                        if path in paths:
+                            if m&1:events['read'].add(path)
+                            if m&32:events['open'].add(path)
+            except Exception as ex:errors.append(str(ex))
+        thread=threading.Thread(target=drain)
+        thread.start()
+
+        t=time.monotonic()
+        status=sp.call(['bash','-eo','pipefail',sys.argv[2]],cwd=sys.argv[3])
+        elapsed=time.monotonic()-t
+        stop.set();thread.join();os.close(fd)
+        assert not errors,errors
+        r=events['read']
+        print('MEASURE',sys.argv[1],elapsed,len(r),len(png&events['open']),status,flush=True)
+        (tmp/'trace'/(sys.argv[1]+'.json')).write_text(json.dumps(dict(elapsed=elapsed,status=status,opened=sorted(events['open']),read={p:digest(p) for p in sorted(r) if os.path.isfile(p)})))
+        sys.exit(status)
+
+        TRACE
+    - name: Free disk space (remove unused pre-installed toolchains)
+      run: |
+        set -euo pipefail
+        echo 'Disk space before cleanup:'
+        df -h /
+        df -B1 --output=source,size,used,avail,pcent,target /
+        available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+        if (( available_gb < 30 )); then
+          echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+          for path in /usr/local/lib/android /usr/share/dotnet; do
+            if [[ -e "${path}" ]]; then
+              sudo du -sh "${path}"
+            else
+              echo "${path}: absent"
+            fi
+          done
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+        else
+          echo "Skip cleanup: ${available_gb}GB available"
+        fi
+
+        echo 'Disk space after cleanup:'
+        df -h /
+        df -B1 --output=source,size,used,avail,pcent,target /
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+      with:
+        targets: wasm32-unknown-unknown
+    - name: Install PDF raster tools
+      id: pdf-raster-runtime
+      run: |
+        timed_out=false
+        install_apt() {
+          set +e
+          sudo env DEBIAN_FRONTEND=noninteractive \
+            timeout 180 apt-get "$@"
+          local status=$?
+          set -e
+          if [[ "${status}" -eq 124 ]]; then
+            timed_out=true
+            return 0
+          fi
+          return "${status}"
+        }
+
+        install_apt update
+        if [[ "${timed_out}" == "true" ]]; then
+          exit 1
+        fi
+
+        install_apt install -y --no-install-recommends \
+          fonts-dejavu-core \
+          libfontconfig1-dev \
+          libfreetype6-dev \
+          poppler-utils
+        if [[ "${timed_out}" == "true" ]]; then
+          exit 1
+        fi
+        echo "available=true" >> "${GITHUB_OUTPUT}"
+    - name: Install wasm-pack
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      uses: ./.github/actions/install-wasm-pack
+    - name: Resolve WASM build configuration
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      id: wasm_configuration
+      env:
+        RHWP_WASM_PROFILE: release
+        RHWP_WASM_BUILD_MODE: standard
+      run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE" --describe-build >> "$GITHUB_OUTPUT"
+    - name: Restore cargo registry & build cache
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      id: render_diff_cargo_cache_restore
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: canvas-9911-1216-${{ github.run_id }}-${{ matrix.arm }}
+    - name: Build WASM package
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      env:
+        RHWP_WASM_PROFILE: ${{ steps.wasm_configuration.outputs.profile }}
+        RHWP_WASM_BUILD_MODE: ${{ steps.wasm_configuration.outputs.build_mode }}
+        RHWP_CARGO_CACHE_HIT: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-hit || 'false' }}
+        RHWP_CARGO_CACHE_MATCHED_KEY: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-matched-key }}
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE"
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step9 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Build native CLI for PDF report
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        if [[ "$ARM" == nodebug ]]; then export CARGO_PROFILE_DEV_DEBUG=0; fi
+        cargo build --features native-skia --bin rhwp
+        stat -c %s target/debug/rhwp
+        df -h /
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step10 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Record native CLI build evidence
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      continue-on-error: true
+      run: |
+        native_sha=$(git rev-parse HEAD)
+        native_digest=$(sha256sum "${RHWP_RENDER_DIFF_RHWP_BIN#"$GITHUB_WORKSPACE"/}")
+        mkdir -p output/render-diff-build
+        printf 'source_sha %s\nsha256 %s\n' "$native_sha" "$native_digest" \
+          > output/render-diff-build/native-build.txt
+    - name: Setup Node.js
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: '22'
+    - name: Install Studio dependencies
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      working-directory: rhwp-studio
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        npm ci
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step13 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Validate Visual Sweep Canvas font registration
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        node --test scripts/tests/visual-sweep-font-registration-browser.test.mjs
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step14 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Measure public protected documents on both backends
+      id: protected-documents
+      env:
+        PDF_RUNTIME: ${{ steps.pdf-raster-runtime.outputs.available }}
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        if [[ "$PDF_RUNTIME" != true ]]; then
+          echo 'Public protected documents: measurement skipped (PDF runtime unavailable)' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+        python3 -m venv "$RUNNER_TEMP/protected-documents"
+        python="$RUNNER_TEMP/protected-documents/bin/python"
+        "$python" -m pip install Pillow==12.3.0 fonttools==4.64.0 Brotli==1.1.0 pypdfium2==5.13.0
+        "$python" scripts/visual_sweep_contributor.py \
+          --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --public-webfonts --out output/render-diff-protected
+
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step15 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Install Chromium
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      working-directory: rhwp-studio
+      run: |
+        browser_path=$(npx @puppeteer/browsers install chromium@"${RHWP_CHROMIUM_BUILD_ID}" --path .cache/puppeteer --format '{{path}}' | tail -n 1)
+        browser_path=$(realpath "$browser_path")
+        echo "CHROME_PATH=$browser_path" >> "$GITHUB_ENV"
+    - name: Check render diff script syntax
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      working-directory: rhwp-studio
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        node --check e2e/renderer-contract.test.mjs
+        node --check e2e/issue-2214-page-local-repaint.test.mjs
+        node --check e2e/canvaskit-font-coverage.test.mjs
+        node --check e2e/canvas-render-diff.test.mjs
+        node --check e2e/pdf-render-diff-report.mjs
+        node --check e2e/renderer-baseline.mjs
+        node --check e2e/renderer-baseline-native-diff.mjs
+        node e2e/renderer-baseline-native-diff.mjs --self-test
+        node --check e2e/run-render-diff.mjs
+        node --test tests/wasm-artifact-check.test.ts
+        python3 -m unittest discover -s ../scripts/tests -p test_render_diff_workflow.py
+        python3 -m py_compile ../scripts/renderer_baseline.py
+        npm run e2e:renderer-contract
+        npm run e2e:canvaskit-font-coverage
+
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step17 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Run canvas visual diff and PDF report
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      working-directory: rhwp-studio
+      env:
+        VITE_PORT: 7700
+        RHWP_RENDER_DIFF_FILES: ''
+        RHWP_RENDER_DIFF_MAX_PAGES: '1'
+        RHWP_RENDER_DIFF_ALL: '0'
+        RHWP_RENDER_DIFF_WRITE_IMAGES: '0'
+        RHWP_RENDER_DIFF_PDF: '1'
+        RHWP_RENDER_DIFF_PDF_WRITE_IMAGES: '1'
+        RHWP_RENDER_DIFF_DIRECT_PDF: '1'
+        RHWP_RENDER_DIFF_DIRECT_PDF_GATE: '1'
+        RHWP_RENDER_DIFF_DIRECT_PDF_MAX_RATIO: '0.02'
+        RHWP_RENDER_DIFF_DIRECT_PDF_RASTER_DPI: '144'
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        npm run e2e:render-diff:ci
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step18 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Run selected CanvasKit readiness gate
+      if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+      run: |
+        cat > "$RUNNER_TEMP/test.sh" <<'COMMAND'
+        python3 scripts/renderer_baseline.py --profiles screen --browser-mode headless --readiness-only --output output/renderer-baseline/canvaskit-readiness
+        COMMAND
+        python3 "$RUNNER_TEMP/measure.py" step19 "$RUNNER_TEMP/test.sh" "$PWD"
+    - name: Index existing visual comparison evidence
+      if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+      continue-on-error: true
+      env:
+        PR_HEAD: 8ef3b7808e9f3a0f3d305937e7edf79822735c2d
+        PR_EVENT_BASE: 8ef3b7808e9f3a0f3d305937e7edf79822735c2d
+      run: |
+        mkdir -p output/render-diff-build
+        run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+        index=$(mktemp)
+        trap 'rm -f "$index"' EXIT
+        python3 scripts/render_diff_evidence.py . --run-url "$run_url" --pr-head "$PR_HEAD" \
+          --pr-event-base "$PR_EVENT_BASE" --checkout . --json-output output/render-diff-build/evidence.json > "$index"
+        mv "$index" output/render-diff-build/evidence.md
+    - name: Upload render diff artifacts
+      id: render-artifacts
+      if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: canvas-${{ matrix.arm }}
+        path: |
+          rhwp-studio/e2e/screenshots/render-diff/
+          output/e2e/
+          output/render-diff-build/
+          output/render-diff-protected/
+          output/renderer-baseline/canvaskit-readiness/
+          target/rhwp-studio-vite.log
+        if-no-files-found: ignore
+        retention-days: 3
+    - name: Capture input records
+      if: always()
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trace-${{ matrix.arm }}
+        path: ${{ runner.temp }}/trace
+        retention-days: 3
