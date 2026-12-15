@@ -34,10 +34,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - pr: 10378
-            sha: c7c6cbe73611ea15a2f0ead640ff58e08b02730a
-          - pr: 10382
-            sha: b9a6048456d44da0348049b435971dda140d35b4
+          - pr: 10388
+            sha: a2925d499c30eda4be021f998958cb7d618fa46d
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     name: Replay PR ${{ matrix.pr }}
