@@ -1,0 +1,127 @@
+name: WASM final check 9911
+on:
+  push:
+    branches: [task/9911-wasm-final-check]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    name: WASM Build
+    runs-on: ubuntu-24.04
+    # 수동 회귀에서 wasm-opt 실행 중 30분 상한에 도달했다. 러너 편차에 대비한 안전 여유다 (#9911).
+    timeout-minutes: 35
+    permissions:
+      contents: read
+
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 09aa1f27a48a9b184c2d757194a333e2045930e6
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
+
+      - name: Check source and disk
+        run: |
+          test "$(git rev-parse HEAD)" = 09aa1f27a48a9b184c2d757194a333e2045930e6
+          lscpu | grep 'Model name'
+          df -h .
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+
+      - name: Cache cargo registry & build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu-24.04-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-wasm-
+
+      - name: Build WASM
+        run: wasm-pack build --target web --release
+
+      - name: Verify package
+        run: |
+          git diff --exit-code -- Cargo.lock
+          test -s pkg/rhwp_bg.wasm
+          find pkg -type f -print0 | sort -z | xargs -0 sha256sum
+          df -h .
+      - name: Upload WASM artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rhwp-wasm-pkg
+          path: pkg/
+          retention-days: 30
+  control:
+    name: WASM Build
+    runs-on: ubuntu-24.04
+    # [#3284] 러너 hang 을 실패로 드러내는 상한 (성능 목표 아님) — 실험 종료 후에도 유지
+    timeout-minutes: 50
+    permissions:
+      contents: read
+
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 09aa1f27a48a9b184c2d757194a333e2045930e6
+
+      # [Task #1109 / #1192 C] wasm-build job 도 build-and-test 와 동일 축소 패턴.
+      # "크고 빠른" 항목(android/dotnet)만 제거. df -h 로 여유 확인.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/share/dotnet
+          df -h
+
+      - name: Check source and disk
+        run: |
+          test "$(git rev-parse HEAD)" = 09aa1f27a48a9b184c2d757194a333e2045930e6
+          lscpu | grep 'Model name'
+          df -h .
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+
+      - name: Cache cargo registry & build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu-24.04-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-wasm-
+
+      - name: Build WASM
+        run: wasm-pack build --target web --release
+
+      - name: Verify package
+        run: |
+          git diff --exit-code -- Cargo.lock
+          test -s pkg/rhwp_bg.wasm
+          find pkg -type f -print0 | sort -z | xargs -0 sha256sum
+          df -h .
+      - name: Upload WASM artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: control-rhwp-wasm-pkg
+          path: pkg/
+          retention-days: 30
