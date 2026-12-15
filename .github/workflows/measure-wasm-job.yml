@@ -1,0 +1,90 @@
+name: WASM comparison 9911
+on:
+  push:
+    branches: [task/9911-wasm-job-trial-dec16]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        checkout: [full, sparse]
+        clean: [remove, keep]
+    env:
+      SOURCE: a3a1f0e1527ca49c14a111a7f8e70061f14a9e29
+    steps:
+      - name: Observe CPU and disk
+        run: |
+          lscpu | grep -E '^Model name|^CPU.s.:'
+          nproc
+          (while true; do
+            echo "$(date +%s) $(df -B1 --output=avail . | tail -1) $(pgrep -xc wasm-opt || true)"
+            sleep 2
+          done) > "$RUNNER_TEMP/stats" 2>&1 < /dev/null &
+          echo "$!" > "$RUNNER_TEMP/sampler"
+      - name: Full checkout
+        if: matrix.checkout == 'full'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+      - name: Sparse checkout
+        if: matrix.checkout == 'sparse'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
+      - name: Free disk space
+        if: matrix.clean == 'remove'
+        run: |
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/share/dotnet
+          df -h
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+
+      - name: Cache cargo registry & build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu-24.04-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-wasm-
+
+      - name: Build WASM
+        run: wasm-pack build --target web --release
+
+
+      - name: Compare package
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          git diff --exit-code -- Cargo.lock
+          test -s pkg/rhwp_bg.wasm
+          find pkg -type f -print0 | sort -z | xargs -0 sha256sum | tee "$RUNNER_TEMP/hashes"
+          sha256sum "$RUNNER_TEMP/hashes"
+      - name: Upload WASM artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rhwp-wasm-pkg-${{ matrix.checkout }}-${{ matrix.clean }}
+          path: pkg/
+          retention-days: 1
+      - name: Report disk
+        if: always()
+        run: |
+          kill "$(cat "$RUNNER_TEMP/sampler")" || true
+          awk 'NR==1{min=$2;start=$1} $2<min{min=$2} $3>0{opt++} END{print "OBS",min,NR,start,$1,opt}' "$RUNNER_TEMP/stats"
+          df -h .
