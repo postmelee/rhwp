@@ -1,0 +1,167 @@
+name: WASM remote cache 9911
+on:
+  push:
+    branches: [task/9911-wasm-remote-dec16]
+permissions:
+  contents: read
+env:
+  TOOL: 621b5a984f16d0323ea7aa8b389ac9ccda0950ddee5de0e99292970129f571ed
+jobs:
+  producer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    outputs:
+      key: ${{ steps.identity.outputs.key }}
+      expected: ${{ steps.identity.outputs.expected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5460617ab1779c2fa58b4a752a03b95dc7062c4c
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+      - name: Standard release
+        run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/reference
+      - name: Obtain pre-optimization bytes with the same Cargo and bindgen
+        run: sh scripts/wasm-pack-locked.sh --target web --release --no-opt --out-dir output/raw
+      - name: Validate reference and derive key
+        id: identity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          data=json.load(open('output/reference/build.json'))
+          print(data['source_sha'], data['runner'], data['phase_seconds_approx'], data['artifacts'])
+          assert data['success'] and not data['source_dirty']
+          assert data['tool_commands']['wasm-opt'][4:]==['-O']
+          assert data['tools']['wasm-opt']['sha256']==os.environ['TOOL']
+          assert hashlib.sha256(Path("pkg/rhwp_bg.wasm").read_bytes()).hexdigest()==data["artifacts"]["rhwp_bg.wasm"]["sha256"]
+          PY
+          cmp output/raw/rhwp.js pkg/rhwp.js
+          node -e "if(!WebAssembly.validate(require('fs').readFileSync('pkg/rhwp_bg.wasm')))process.exit(1)"
+          echo "expected=$(sha256sum pkg/rhwp_bg.wasm | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          raw=$(sha256sum output/raw/rhwp_bg.wasm | cut -d' ' -f1)
+          js=$(sha256sum output/raw/rhwp.js | cut -d' ' -f1)
+          echo "raw=$raw js=$js"
+          echo "key=probe-9911-$GITHUB_RUN_ID-$RUNNER_OS-$RUNNER_ARCH-web-O-$TOOL-$raw-$js" >> "$GITHUB_OUTPUT"
+      - name: Confirm cold lookup
+        id: cold
+        uses: actions/cache/restore@v6
+        with:
+          path: output/only/rhwp_bg.wasm
+          key: ${{ steps.identity.outputs.key }}
+          lookup-only: true
+      - name: Stage just optimized WASM
+        env:
+          HIT: ${{ steps.cold.outputs.cache-hit }}
+        run: |
+          test "$HIT" != true
+          mkdir -p output/only
+          cp pkg/rhwp_bg.wasm output/only/
+          du -b output/only/rhwp_bg.wasm
+      - name: Upload optimized WASM
+        uses: actions/cache/save@v6
+        with:
+          path: output/only/rhwp_bg.wasm
+          key: ${{ steps.identity.outputs.key }}
+  independent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    outputs:
+      key: ${{ steps.input.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 8ef3b7808e9f3a0f3d305937e7edf79822735c2d
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+      - name: Compile independent unoptimized input
+        run: |
+          git rev-parse HEAD
+          sh scripts/wasm-pack-locked.sh --target web --release --no-opt --out-dir output/raw
+      - name: Derive independent key
+        id: input
+        run: |
+          set -euo pipefail
+          raw=$(sha256sum output/raw/rhwp_bg.wasm | cut -d' ' -f1)
+          js=$(sha256sum output/raw/rhwp.js | cut -d' ' -f1)
+          echo "raw=$raw js=$js"
+          echo "key=probe-9911-$GITHUB_RUN_ID-$RUNNER_OS-$RUNNER_ARCH-web-O-$TOOL-$raw-$js" >> "$GITHUB_OUTPUT"
+  consumer:
+    needs: [producer, independent]
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      ACTUAL_KEY: ${{ needs.independent.outputs.key }}
+      SEED_KEY: ${{ needs.producer.outputs.key }}
+      EXPECTED: ${{ needs.producer.outputs.expected }}
+    steps:
+      - name: Verify independent identity and empty directory
+        run: |
+          test "$ACTUAL_KEY" = "$SEED_KEY"
+          test -n "$ACTUAL_KEY"
+          test ! -e output/only/rhwp_bg.wasm
+          echo "replica=${{ matrix.replica }} runner=$RUNNER_NAME"
+      - name: Negative lookup for a different optimization setting
+        id: negative
+        uses: actions/cache/restore@v6
+        with:
+          path: output/only/rhwp_bg.wasm
+          key: ${{ needs.independent.outputs.key }}-wrong-option
+      - name: Verify miss and start timer
+        env:
+          NEG: ${{ steps.negative.outputs.cache-hit }}
+        run: |
+          test "$NEG" != true
+          test ! -e output/only/rhwp_bg.wasm
+          date +%s%N > "$RUNNER_TEMP/begin"
+      - name: Restore exact optimized bytes
+        id: hit
+        uses: actions/cache/restore@v6
+        with:
+          path: output/only/rhwp_bg.wasm
+          key: ${{ needs.independent.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Verify trusted digest and detect tampering
+        env:
+          HIT: ${{ steps.hit.outputs.cache-hit }}
+          MATCHED: ${{ steps.hit.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          test "$MATCHED" = "$ACTUAL_KEY"
+          node - <<'JS'
+          const fs = require('fs'), crypto = require('crypto');
+          const b=fs.readFileSync('output/only/rhwp_bg.wasm');
+          function matches(bytes){return crypto.createHash('sha256').update(bytes).digest('hex')===process.env.EXPECTED;}
+          if(!matches(b)||!WebAssembly.validate(b)) throw Error('invalid restore');
+          const t=Number(fs.readFileSync(process.env.RUNNER_TEMP+'/begin','utf8'))/1e6;
+          console.log('VERIFIED', b.length, process.env.EXPECTED, 'restoreThroughValidationMs', Math.round(Date.now()-t));
+          b[b.length-1]^=1;
+          if(matches(b)) throw Error('corruption was accepted');
+          console.log('tampering rejected');
+          JS
