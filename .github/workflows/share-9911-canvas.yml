@@ -1,7 +1,7 @@
-name: PR 10388 WASM comparison canvas
+name: PR 10388 sparse WASM comparison canvas
 on:
   push:
-    branches: [task/9911-wasm-share-dec16]
+    branches: [task/9911-wasm-share-png-dec16]
 permissions:
   contents: read
   actions: read
@@ -24,6 +24,10 @@ jobs:
           repository: edwardkim/rhwp
           ref: ${{ env.SRC }}
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
       # WASM과 Native 보고서 빌드가 같은 러너를 쓰므로 먼저 미사용 도구 공간을 확보한다.
       - name: Free disk space (remove unused pre-installed toolchains)
         run: |
@@ -345,6 +349,10 @@ jobs:
           repository: edwardkim/rhwp
           ref: ${{ env.SRC }}
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
       # WASM과 Native 보고서 빌드가 같은 러너를 쓰므로 먼저 미사용 도구 공간을 확보한다.
       - name: Free disk space (remove unused pre-installed toolchains)
         run: |
