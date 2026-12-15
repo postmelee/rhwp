@@ -1,0 +1,78 @@
+name: WASM exact output probe 9911
+on:
+  push:
+    branches: [task/9911-wasm-identity-dec16]
+permissions:
+  contents: read
+jobs:
+  standard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5460617ab1779c2fa58b4a752a03b95dc7062c4c
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+
+      - name: Standard release reference
+        run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/reference
+      - name: Recompile and compare independently optimized bytes
+        run: |
+          python3 - <<'PYCODE'
+          import hashlib,json,subprocess,time,shutil,os
+          from pathlib import Path
+          def digest(p):
+              return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          def measured(label,fn):
+              start=time.monotonic()
+              fn()
+              print(label,round(time.monotonic()-start,3),flush=True)
+          ref=json.loads(Path("output/reference/build.json").read_text())
+          assert ref["success"] and ref["source_dirty"] is False
+          tool,_,flag,_,*args=ref["tool_commands"]["wasm-opt"]
+          assert flag=="-o" and args==["-O"]
+          assert digest(tool)==ref["tools"]["wasm-opt"]["sha256"]
+          print("reference",ref["source_sha"],ref["runner"],ref["phase_seconds_approx"],ref["artifacts"],flush=True)
+          raw=Path("output/raw/rhwp_bg.wasm")
+          cached=Path("output/optimized.wasm")
+          def build():
+              subprocess.run(["sh","scripts/wasm-pack-locked.sh","--target","web","--release","--no-opt","--out-dir",str(raw.parent.resolve())],check=True)
+              assert digest(raw.parent/"rhwp.js")==ref["artifacts"]["rhwp.js"]["sha256"]
+          def identity(raw,exe,options):
+              return [digest(raw),digest(exe),options,os.uname().machine]
+          measured("warm_package_seconds",build)
+          key=identity(raw,tool,args)
+          print("identity",key,flush=True)
+          measured("independent_opt_seconds",lambda: subprocess.run([tool,str(raw),"-o",str(cached),*args],check=True))
+          expected=ref["artifacts"]["rhwp_bg.wasm"]["sha256"]
+          assert digest(cached)==expected
+          def restore(inp,exe,options,source):
+              if identity(inp,exe,options)!=key or digest(source)!=expected:return False
+              target=Path("output/replayed.wasm")
+              shutil.copyfile(source,target)
+              return digest(target)==expected
+          def hit():assert restore(raw,tool,args,cached)
+          measured("byte_verified_local_hit_seconds",hit)
+          assert not restore("pkg/rhwp_bg.wasm",tool,args,cached)
+          assert not restore(raw,tool,["-Oz"],cached)
+          assert not restore(raw,"Cargo.toml",args,cached)
+          assert not restore(raw,tool,args,raw)
+          print("four_negative_controls_passed",flush=True)
+          Path("src/lib.rs").touch()
+          measured("recompile_package_seconds",build)
+          measured("after_recompile_local_hit_seconds",hit)
+          assert subprocess.run(["git","diff","--exit-code","--","src/lib.rs"]).returncode==0
+          print("PASS",expected,flush=True)
+          PYCODE
+          node -e "if (!WebAssembly.validate(require('fs').readFileSync('output/replayed.wasm'))) process.exit(1)"
