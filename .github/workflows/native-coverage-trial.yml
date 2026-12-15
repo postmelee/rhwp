@@ -1,0 +1,486 @@
+name: Native coverage trial
+on:
+  push:
+    branches: [task/9911-native-coverage-trial]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [base-sparse-1, focus-sparse-1, base-sparse-2, focus-sparse-2]
+    env:
+      ARM: ${{ matrix.arm }}
+      TEST_PROFILE: release-test
+      CARGO_TERM_COLOR: never
+    steps:
+      - name: Sparse checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ startsWith(matrix.arm, 'base') && '8ef3b7808e9f3a0f3d305937e7edf79822735c2d' || '377d58886f7201c74f134d4a2323967dea266f08' }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
+      - name: Inspect checkout
+        run: |
+          git rev-parse HEAD
+          du -sb .git/objects
+          lscpu | grep 'Model name'
+      # archive builder와 같은 30GB 임계치만 적용한다. 일반 ubuntu-latest의 충분한 여유에서는
+      # Android/dotnet 삭제가 약 1분을 쓰므로 건너뛴다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      # [#2431 C] 기본 test job 의 rust-cache 이행 후 writer가 사라진
+      # Linux-cargo-* namespace 대신 Native Skia 전용 shared key를 사용한다.
+      # PR은 읽기 전용이며 신뢰 브랜치의 명시적 수동 실행만 캐시를 저장한다.
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
+        with:
+          shared-key: native-9911-coverage-1216
+          save-if: 'false'
+
+      - name: Install native Skia runtime packages
+        id: native-skia-runtime
+        run: |
+          set -euo pipefail
+          # 실제 개발 라이브러리와 지정 글꼴이 있으면 APT만 생략한다.
+          # 필수 Native Skia 테스트는 생략하지 않는다.
+          native_skia_runtime_ready() {
+            command -v pkg-config >/dev/null && command -v fc-match >/dev/null || return 1
+            pkg-config --exists fontconfig freetype2 || return 1
+            local family font_file
+            family="$(fc-match --format='%{family[0]}' 'DejaVu Sans')" || return 1
+            font_file="$(fc-match --format='%{file}' 'DejaVu Sans')" || return 1
+            [[ "$family" == 'DejaVu Sans' && -r "$font_file" ]]
+          }
+          if native_skia_runtime_ready; then
+            echo "Native Skia dependencies are already available; APT is unnecessary."
+            pkg-config --modversion fontconfig freetype2
+            exit 0
+          fi
+
+          # APT 호출은 각각 180초로 제한한다. 실패한 명령만 60초 간격으로 최대 3회 다시 시도한다.
+          apt_options=(
+            -o Acquire::Retries=3
+            -o Acquire::http::Timeout=30
+            -o Acquire::https::Timeout=30
+            -o DPkg::Lock::Timeout=60
+          )
+          install_apt() {
+            local status retry
+            for retry in 0 1 2 3; do
+              if sudo env DEBIAN_FRONTEND=noninteractive \
+                timeout 180 apt-get "${apt_options[@]}" "$@"; then
+                return 0
+              else
+                status=$?
+              fi
+              if (( retry == 3 )); then
+                break
+              fi
+              printf '::warning::Native Skia APT %s exited with %d; retry %d/3 in 60 seconds.\n' \
+                "$1" "$status" "$((retry + 1))"
+              sleep 60
+            done
+
+            if [[ "${status}" -eq 124 ]]; then
+              echo "::error::Native Skia APT $1 exceeded 180 seconds on the final attempt."
+            else
+              echo "::error::Native Skia APT $1 failed after 3 retries (exit $status)."
+            fi
+            exit "${status}"
+          }
+
+          install_apt update
+          install_apt install -y --no-install-recommends \
+            pkg-config \
+            fontconfig \
+            fonts-dejavu-core \
+            libfontconfig1-dev \
+            libfreetype6-dev
+          if ! native_skia_runtime_ready; then
+            echo "::error::Native Skia dependencies are still unavailable after installation."
+            exit 1
+          fi
+
+
+      - name: Configure measurements
+        run: |
+          cat > "$RUNNER_TEMP/cc" <<'LINK'
+          #!/usr/bin/python3
+          import os,time,subprocess,sys,json
+          a=sys.argv[1:]
+          start=time.monotonic()
+          r=subprocess.call(['/usr/bin/cc',*a])
+          with open(os.environ['RUNNER_TEMP']+'/links','a') as f:
+              print(json.dumps([start,time.monotonic(),r,os.path.basename(a[a.index('-o')+1]) if '-o' in a else '?']),file=f)
+          sys.exit(r)
+          LINK
+          chmod +x "$RUNNER_TEMP/cc"
+          echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=$RUNNER_TEMP/cc" >> "$GITHUB_ENV"
+          command -v strace || sudo apt-get install -y strace
+          cat > "$RUNNER_TEMP/trace" <<'TRACE'
+          #!/bin/bash
+          set -eu
+          if [[ "${PROBE:-}" == yes && "$MODULE" == issue_1144_native ]]; then
+            exec "$RUNNER_TEMP/red"
+          fi
+          exec strace -f -qq -yy -s 4096 -e trace=openat,openat2 -o "$RUNNER_TEMP/runtime-$MODULE" "$@"
+          TRACE
+          chmod +x "$RUNNER_TEMP/trace"
+          echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$RUNNER_TEMP/trace" >> "$GITHUB_ENV"
+          echo '#[test] fn must_fail(){panic!("expected-negative-probe");}' > "$RUNNER_TEMP/red.rs"
+          rustc --test "$RUNNER_TEMP/red.rs" -o "$RUNNER_TEMP/red"
+          cat > "$RUNNER_TEMP/test.sh" <<'TEST'
+          set -euo pipefail
+          node scripts/rust-test-suite-manifest.mjs --prepare
+          export MODULE=lib
+          if [[ "$ARM" == base-* ]]; then
+          set -euo pipefail
+          case "${TEST_PROFILE}" in
+            release-test)
+              echo "profile=release-test event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+              cargo test --profile release-test --features native-skia skia --lib --verbose
+              export MODULE=cli_exit_codes_native
+              node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_1144_native
+              node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2225_missing_picture_placeholder
+              node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --profile release-test --features native-skia --verbose
+              export MODULE=render_p37_direct_pdf_export
+              node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_7950_pdf_paint
+              node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2083_hide_fill_page_background
+              node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2292_chart_png_clip
+              node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2293_chart_png_text
+              node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_7820_sixel_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8150_kitty_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_4961_font_decision_trace
+              node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_7902_original_frame_and_content
+              node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8160_hwp2022_paragraph_relations
+              node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --profile release-test --features native-skia --verbose
+              export MODULE=native_fractional_glyph_origin
+              node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --profile release-test --features native-skia --verbose
+              export MODULE=skia_native_glyph_replay
+              node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8153_opaque_mixed_axis_image_sampling
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8153_print_glyph_geometry
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8153_symbol_fallback
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_536_native_region_cache
+              node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --profile release-test --features native-skia --verbose
+              export MODULE=skia_region_plan
+              node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --profile release-test --features native-skia --verbose
+              export MODULE=skia_host_surface
+              node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --profile release-test --features native-skia --verbose
+              ;;
+            release)
+              echo "profile=release event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+              cargo test --release --features native-skia skia --lib --verbose
+              export MODULE=cli_exit_codes_native
+              node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --release --features native-skia --verbose
+              export MODULE=issue_1144_native
+              node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --release --features native-skia --verbose
+              export MODULE=issue_2225_missing_picture_placeholder
+              node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --release --features native-skia --verbose
+              export MODULE=render_p37_direct_pdf_export
+              node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --release --features native-skia --verbose
+              export MODULE=issue_7950_pdf_paint
+              node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --release --features native-skia --verbose
+              export MODULE=issue_2083_hide_fill_page_background
+              node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --release --features native-skia --verbose
+              export MODULE=issue_2292_chart_png_clip
+              node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --release --features native-skia --verbose
+              export MODULE=issue_2293_chart_png_text
+              node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --release --features native-skia --verbose
+              export MODULE=issue_7820_sixel_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --release --features native-skia --verbose
+              export MODULE=issue_8150_kitty_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --release --features native-skia --verbose
+              export MODULE=issue_4961_font_decision_trace
+              node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --release --features native-skia --verbose
+              export MODULE=issue_7902_original_frame_and_content
+              node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --release --features native-skia --verbose
+              export MODULE=issue_8160_hwp2022_paragraph_relations
+              node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --release --features native-skia --verbose
+              export MODULE=native_fractional_glyph_origin
+              node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --release --features native-skia --verbose
+              export MODULE=skia_native_glyph_replay
+              node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --release --features native-skia --verbose
+              export MODULE=issue_8153_opaque_mixed_axis_image_sampling
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --release --features native-skia --verbose
+              export MODULE=issue_8153_print_glyph_geometry
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --release --features native-skia --verbose
+              export MODULE=issue_8153_symbol_fallback
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --release --features native-skia --verbose
+              export MODULE=issue_536_native_region_cache
+              node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --release --features native-skia --verbose
+              export MODULE=skia_region_plan
+              node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --release --features native-skia --verbose
+              export MODULE=skia_host_surface
+              node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --release --features native-skia --verbose
+              ;;
+            *)
+              echo "::error::Unknown test profile: ${TEST_PROFILE}"
+              exit 1
+              ;;
+          esac
+
+          else
+          set -euo pipefail
+          # Build the original harnesses together, then keep each module's filter and exit status.
+          node scripts/native-skia-ci.mjs build "$TEST_PROFILE"
+          case "${TEST_PROFILE}" in
+            release-test)
+              echo "profile=release-test event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+              cargo test --profile release-test --features native-skia skia --lib --verbose
+              export MODULE=cli_exit_codes_native
+              node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_1144_native
+              node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2225_missing_picture_placeholder
+              node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --profile release-test --features native-skia --verbose
+              export MODULE=render_p37_direct_pdf_export
+              node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_7950_pdf_paint
+              node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2083_hide_fill_page_background
+              node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2292_chart_png_clip
+              node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_2293_chart_png_text
+              node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_7820_sixel_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8150_kitty_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_4961_font_decision_trace
+              node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_7902_original_frame_and_content
+              node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8160_hwp2022_paragraph_relations
+              node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --profile release-test --features native-skia --verbose
+              export MODULE=native_fractional_glyph_origin
+              node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --profile release-test --features native-skia --verbose
+              export MODULE=skia_native_glyph_replay
+              node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8153_opaque_mixed_axis_image_sampling
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8153_print_glyph_geometry
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_8153_symbol_fallback
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --profile release-test --features native-skia --verbose
+              export MODULE=issue_536_native_region_cache
+              node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --profile release-test --features native-skia --verbose
+              export MODULE=skia_region_plan
+              node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --profile release-test --features native-skia --verbose
+              export MODULE=skia_host_surface
+              node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --profile release-test --features native-skia --verbose
+              ;;
+            release)
+              echo "profile=release event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+              cargo test --release --features native-skia skia --lib --verbose
+              export MODULE=cli_exit_codes_native
+              node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --release --features native-skia --verbose
+              export MODULE=issue_1144_native
+              node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --release --features native-skia --verbose
+              export MODULE=issue_2225_missing_picture_placeholder
+              node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --release --features native-skia --verbose
+              export MODULE=render_p37_direct_pdf_export
+              node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --release --features native-skia --verbose
+              export MODULE=issue_7950_pdf_paint
+              node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --release --features native-skia --verbose
+              export MODULE=issue_2083_hide_fill_page_background
+              node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --release --features native-skia --verbose
+              export MODULE=issue_2292_chart_png_clip
+              node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --release --features native-skia --verbose
+              export MODULE=issue_2293_chart_png_text
+              node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --release --features native-skia --verbose
+              export MODULE=issue_7820_sixel_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --release --features native-skia --verbose
+              export MODULE=issue_8150_kitty_contract
+              node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --release --features native-skia --verbose
+              export MODULE=issue_4961_font_decision_trace
+              node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --release --features native-skia --verbose
+              export MODULE=issue_7902_original_frame_and_content
+              node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --release --features native-skia --verbose
+              export MODULE=issue_8160_hwp2022_paragraph_relations
+              node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --release --features native-skia --verbose
+              export MODULE=native_fractional_glyph_origin
+              node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --release --features native-skia --verbose
+              export MODULE=skia_native_glyph_replay
+              node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --release --features native-skia --verbose
+              export MODULE=issue_8153_opaque_mixed_axis_image_sampling
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --release --features native-skia --verbose
+              export MODULE=issue_8153_print_glyph_geometry
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --release --features native-skia --verbose
+              export MODULE=issue_8153_symbol_fallback
+              node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --release --features native-skia --verbose
+              export MODULE=issue_536_native_region_cache
+              node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --release --features native-skia --verbose
+              export MODULE=skia_region_plan
+              node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --release --features native-skia --verbose
+              export MODULE=skia_host_surface
+              node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --release --features native-skia --verbose
+              ;;
+            *)
+              echo "::error::Unknown test profile: ${TEST_PROFILE}"
+              exit 1
+              ;;
+          esac | tee "$RUNNER_TEMP/native-skia-results.log"
+          node scripts/native-skia-ci.mjs verify "$RUNNER_TEMP/native-skia-results.log"
+
+          fi
+          TEST
+          cat > "$RUNNER_TEMP/measure.py" <<'MEASURE'
+          import os,sys,subprocess as sp,pathlib as pl,time,ctypes,struct,json,hashlib,threading,re,collections
+          P=pl.Path
+          root=P.cwd()
+          tmp=P(os.environ['RUNNER_TEMP'])
+          mode=os.environ['ARM']
+          paths=set(os.fsdecode(x) for x in sp.check_output(['git','ls-files','-z']).split(b'\0') if x)
+          present={x for x in paths if os.path.lexists(x)}
+          png={x for x in paths if x.startswith('mydocs/pr/assets/') and x.endswith('.png')}
+          assert paths-present==(png if 'sparse' in mode else set()),len(paths-present)
+          def digest(p):return hashlib.file_digest(open(p,'rb'),'sha256').hexdigest()
+          lib=ctypes.CDLL(None,use_errno=True)
+          fd=lib.inotify_init1(os.O_NONBLOCK)
+          dirs={}
+          for folder in {os.path.dirname(x) or '.' for x in present}:
+              n=lib.inotify_add_watch(fd,os.fsencode(folder),1|32)
+              assert n>=0,(folder,ctypes.get_errno())
+              dirs[n]=folder
+          events=collections.defaultdict(set)
+          errors=[]
+          stop=threading.Event()
+          def drain():
+              try:
+                  while True:
+                      try:buf=os.read(fd,1<<20)
+                      except BlockingIOError:
+                          if stop.is_set():break
+                          time.sleep(.003);continue
+                      i=0
+                      while i<len(buf):
+                          w,m,_,size=struct.unpack_from('iIII',buf,i)
+                          i+=16
+                          file=os.fsdecode(buf[i:i+size].split(b'\0',1)[0])
+                          i+=size
+                          if m&(0x4000|0x8000):errors.append((w,m));continue
+                          path=file if dirs[w]=='.' else dirs[w]+'/'+file
+                          if path in paths:
+                              if m&1:events['read'].add(path)
+                              if m&32:events['open'].add(path)
+              except Exception as ex:errors.append(str(ex))
+          thread=threading.Thread(target=drain)
+          thread.start()
+          t=time.monotonic()
+          with open(tmp/'native.txt','w') as out:
+              status=sp.call(['bash','-eo','pipefail',tmp/'test.sh'],stdout=out,stderr=sp.STDOUT)
+          elapsed=time.monotonic()-t
+          stop.set();thread.join();os.close(fd)
+          log=(tmp/'native.txt').read_text(errors='replace')
+          if status:print(log[-3500:])
+          assert status==0 and not errors,(status,errors[:5])
+          runtime={}
+          for file in tmp.glob('runtime-*'):
+              opened=set()
+              for item in re.findall(r' = [0-9]+<([^>]+)>',file.read_text(errors='replace')):
+                  if item.startswith(str(root)+'/') and item[len(str(root))+1:] in paths:opened.add(item[len(str(root))+1:])
+              runtime[file.name[8:]]={p:digest(p) for p in sorted(opened)}
+          assert len(runtime)==22 and sum(map(len,runtime.values()))>0,len(runtime)
+          scope='lib'
+          ids=[];scopes=[];build=[];tests=[];results=[]
+          for line in log.splitlines():
+              a=re.search(r'\[RustTestSuite\] (\w+) -> (\w+)',line)
+              if a:scope=a[1]+'/'+a[2];scopes.append(scope)
+              a=re.search(r'Finished .release-test. profile .*? in (?:(\d+)m )?([\d.]+)s',line)
+              if a:build.append((scope,int(a[1] or 0)*60+float(a[2])))
+              a=re.match(r'test (\S+) \.\.\. (ok|ignored|FAILED)',line)
+              if a:ids.append([scope,a[1],a[2]])
+              a=re.search(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out; finished in ([\d.]+)s',line)
+              if a:
+                  results.append([scope,*map(int,a.groups()[:5])]);tests.append(float(a[6]))
+          counts=collections.Counter(x[-1] for x in ids)
+          link=[json.loads(x) for x in (tmp/'links').read_text().splitlines()]
+          assert all(x[2]==0 for x in link)
+          spans=[]
+          for a,b,*_ in sorted(link):
+              if spans and a<=spans[-1][1]:spans[-1][1]=max(b,spans[-1][1])
+              else:spans.append([a,b])
+          cpu=next(x.split(':',1)[1].strip() for x in open('/proc/cpuinfo') if x.startswith('model name'))
+          stats=dict(mode=mode,head=sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),cpu=cpu,elapsed=elapsed,build=sum(x[1] for x in build),first=build[:2],builds=len(build),test=sum(tests),links=len(link),link_union=sum(b-a for a,b in spans),link_total=sum(b-a for a,b,*_ in link),counts=counts,modules=len(scopes),read=len(events['read']),opened=len(events['open']),png=len(png),png_opened=len(png&events['open']),absent=len(paths-present),errors=errors)
+          print('STATS',json.dumps(stats),flush=True)
+          data=dict(runtime=runtime,stats=stats,results=results,ids=sorted(ids),scopes=scopes,build=build,link=link,inputs={k:{p:digest(p) for p in sorted(v)} for k,v in events.items()})
+          (tmp/'evidence.json').write_text(json.dumps(data))
+          assert len(scopes)==21 and len(build)==(22 if mode.startswith('base') else 23) and counts['ok']==sum(x[1] for x in results)>0 and counts['ignored']==sum(x[3] for x in results)
+          assert all(any(i[0]==x and i[2]=='ok' for i in ids) for x in ['lib']+scopes)
+          MEASURE
+          bash -n "$RUNNER_TEMP/test.sh"
+      - name: Native Skia measured
+        run: /usr/bin/time -v python3 "$RUNNER_TEMP/measure.py"
+      - name: Verify failure propagation
+        run: |
+          set -euo pipefail
+          export PROBE=yes
+          set +e
+          bash -eo pipefail "$RUNNER_TEMP/test.sh" > "$RUNNER_TEMP/red.log" 2>&1
+          rc=$?
+          set -e
+          test "$rc" = 101
+          grep -q expected-negative-probe "$RUNNER_TEMP/red.log"
+          if grep -q "issue_2225_missing_picture_placeholder ->" "$RUNNER_TEMP/red.log"; then exit 1; fi
+          echo "negative probe status=$rc"
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ matrix.arm }}
+          path: |
+            ${{ runner.temp }}/evidence.json
+            ${{ runner.temp }}/native.txt
+          if-no-files-found: error
+          retention-days: 3
