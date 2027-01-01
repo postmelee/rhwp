@@ -2262,6 +2262,17 @@ jobs:
           path: ${{ steps.npm_cache_dir.outputs.path }}
           key: ${{ steps.npm_cache.outputs.cache-primary-key }}
 
+      # Fork-only measurement. Do not merge into the submitted branch.
+      - name: Save isolated frontend WASM measurement
+        if: >-
+          github.repository == 'postmelee/rhwp' && github.ref == 'refs/heads/task/9911-frontend-wasm-probe' &&
+          github.event_name == 'workflow_dispatch' && inputs.release_grade != true &&
+          steps.frontend_standard_wasm.outputs.bundle_ready == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: output/ci-render-build-cache/wasm
+          key: ${{ steps.frontend_product_key.outputs.key }}
+
       - name: Save frontend standard WASM product
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.release_grade != true &&

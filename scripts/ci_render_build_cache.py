@@ -157,6 +157,11 @@ def validate_bundle(kind: str, bundle: Path, *, exact_source: bool = False,
                 or data.get("event") != "pull_request"
                 or data.get("ref") != f"refs/pull/{event_pr['number']}/merge"):
             raise ValueError("different producer PR, run or attempt")
+    elif (kind == "wasm" and os.environ.get("GITHUB_REPOSITORY") == "postmelee/rhwp"
+          and os.environ.get("GITHUB_EVENT_NAME") == data.get("event") == "workflow_dispatch"
+          and os.environ.get("GITHUB_REF") == data.get("ref") == "refs/heads/task/9911-frontend-wasm-probe"
+          and data["source_sha"] == head()):
+        print("Using the isolated fork benchmark producer for the same commit")
     elif data.get("event") != "workflow_dispatch" or data.get("ref") not in {"refs/heads/devel", "refs/heads/main"}:
         raise ValueError("cache producer is not a trusted manual branch run")
     expected_files = ({"build.json", *(f"pkg/{name}" for name in PACKAGE_FILES)} if kind == "wasm" else {"rhwp"})
